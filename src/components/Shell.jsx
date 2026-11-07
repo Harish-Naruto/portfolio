@@ -6,6 +6,8 @@ import { commandForPath, complete, resolveCommand, SUGGESTED } from "../lib/comm
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
 import BootSequence, { shouldBoot } from "./BootSequence";
+import Device from "./Device";
+import Guide, { shouldGuide } from "./Guide";
 
 /* The flight, in milliseconds. Slow enough to read the word travelling,
    short enough that it never delays the result. */
@@ -74,6 +76,8 @@ export default function Shell() {
   const [barDelay, setBarDelay] = useState(0);
   const [ghost, setGhost] = useState(null);
   const [booting, setBooting] = useState(shouldBoot);
+  const [crt, setCrt] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const viewportRef = useRef(null);
   const inputRef = useRef(null);
@@ -97,6 +101,14 @@ export default function Shell() {
   useEffect(() => {
     document.documentElement.style.setProperty("--color-accent", ACCENTS[accent].hex);
   }, [accent]);
+
+  /* The guide follows the boot, so arrival is one sequence rather than two
+     interruptions. When there is no boot to follow, a deep link or a repeat
+     visit, it simply opens on its own. Once read, it never opens unasked. */
+  useEffect(() => {
+    if (booting) return;
+    if (shouldGuide()) setGuideOpen(true);
+  }, [booting]);
 
   /* ---- the flight ----
      Measure where the text is now and where it is going, then move it with
@@ -144,9 +156,11 @@ export default function Shell() {
 
       const result = resolveCommand(text);
 
-      if (result.kind === "action" && result.action === "theme") {
-        setAccent((i) => (i + 1) % ACCENTS.length);
+      if (result.kind === "action") {
         setError(null);
+        if (result.action === "theme") setAccent((i) => (i + 1) % ACCENTS.length);
+        if (result.action === "crt") setCrt((v) => !v);
+        if (result.action === "guide") setGuideOpen(true);
         return;
       }
       if (result.kind === "route") {
@@ -192,7 +206,13 @@ export default function Shell() {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-canvas">
+    <>
+      <Device
+        crt={crt}
+        onGuide={() => setGuideOpen(true)}
+        onFocusInput={() => inputRef.current?.focus()}
+      >
+        <div className="flex h-full flex-col overflow-hidden bg-canvas">
       {/* ---------- window chrome ---------- */}
       <header className="shrink-0 bg-surface-2">
         <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
@@ -362,6 +382,8 @@ export default function Shell() {
           </span>
         </div>
       </div>
+        </div>
+      </Device>
 
       {/* ---------- the command in flight ---------- */}
       {ghost ? (
@@ -387,6 +409,9 @@ export default function Shell() {
 
       {/* ---------- the boot log, once per session ---------- */}
       {booting ? <BootSequence onDone={() => setBooting(false)} /> : null}
-    </div>
+
+      {/* ---------- the guide, once ever ---------- */}
+      {guideOpen ? <Guide onClose={() => setGuideOpen(false)} /> : null}
+    </>
   );
 }

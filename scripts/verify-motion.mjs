@@ -15,9 +15,19 @@ const check = (name, pass, detail = "") => results.push({ name, pass, detail });
 
 const browser = await chromium.launch();
 
+/* The boot log and the guide are covered in inspect.mjs. Here they would
+   simply stand in front of the thing being measured. */
+const INTRO_DONE = () => {
+  try {
+    window.sessionStorage.setItem("harish.booted", "1");
+    window.localStorage.setItem("harish.guided", "1");
+  } catch { /* private mode */ }
+};
+
 /* ---------- B11 word by word, now driven by time rather than scroll ------- */
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(INTRO_DONE);
   await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
 
@@ -56,6 +66,7 @@ const browser = await chromium.launch();
 /* ---------- B7 printed output arrives progressively ---------------------- */
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(INTRO_DONE);
   await page.goto(`${BASE}/help`, { waitUntil: "networkidle" });
 
   const early = await page.$$eval('[data-printed="true"]', (els) => els.length);
@@ -82,15 +93,7 @@ const browser = await chromium.launch();
 /* ---------- typed text is actually typed ---------------------------------- */
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  /* The boot log is tested in inspect.mjs. Here it would simply stand in
-     front of the headline being measured. */
-  await page.addInitScript(() => {
-    try {
-      window.sessionStorage.setItem("harish.booted", "1");
-    } catch {
-      /* private mode */
-    }
-  });
+  await page.addInitScript(INTRO_DONE);
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 
   const first = (await page.locator("h1").textContent()).trim().length;
@@ -125,6 +128,7 @@ const browser = await chromium.launch();
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
+  await page.addInitScript(INTRO_DONE);
 
   await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
   await page.waitForTimeout(250);
@@ -146,6 +150,16 @@ const browser = await chromium.launch();
     })
   );
   check("B7 reduced motion removes the movement", noShift);
+
+  /* The tube keeps its scanlines, which are static, and loses the flicker,
+     which is not. */
+  const tube = await page.evaluate(() => {
+    const el = document.querySelector("[data-crt]");
+    const before = getComputedStyle(el, "::before");
+    return { image: before.backgroundImage, animation: before.animationName };
+  });
+  check("B7 reduced motion keeps the scanlines", tube.image.includes("repeating-linear-gradient"));
+  check("B7 reduced motion stops the flicker", tube.animation === "none", tube.animation);
 
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await page.waitForTimeout(250);

@@ -20,7 +20,9 @@ export const COMMANDS = [
   { name: "faq", usage: "faq", blurb: "what people ask before a first call", path: "/faq" },
   { name: "contact", usage: "contact", blurb: "how to reach me", path: "/contact" },
   { name: "resume", usage: "resume", blurb: "the CV, and where it lives", path: "/resume" },
+  { name: "guide", usage: "guide", blurb: "how to get around in here", path: null },
   { name: "theme", usage: "theme", blurb: "cycle the accent colour", path: null },
+  { name: "crt", usage: "crt", blurb: "turn the screen effect off", path: null },
   { name: "clear", usage: "clear", blurb: "back to the start", path: "/" },
 ];
 
@@ -57,8 +59,13 @@ const ALIASES = {
   email: "contact",
   reach: "contact",
   man: "help",
-  "?": "help",
   h: "help",
+  /* The guide is what someone typing a bare question mark actually wants:
+     how do I move around in here, not a list of every command. */
+  "?": "guide",
+  tutorial: "guide",
+  intro: "guide",
+  scanlines: "crt",
   questions: "faq",
   ask: "faq",
   home: "clear",
@@ -100,6 +107,8 @@ export function resolveCommand(input) {
   if (ALIASES[name]) name = ALIASES[name];
 
   if (name === "theme") return { kind: "action", action: "theme", command: "theme" };
+  if (name === "crt") return { kind: "action", action: "crt", command: "crt" };
+  if (name === "guide") return { kind: "action", action: "guide", command: "guide" };
 
   if (name === "open" || name === "cat") {
     if (!arg) {

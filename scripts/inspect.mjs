@@ -31,6 +31,7 @@ const skipBoot = (page) =>
   page.addInitScript(() => {
     try {
       window.sessionStorage.setItem("harish.booted", "1");
+      window.localStorage.setItem("harish.guided", "1");
     } catch {
       /* private mode */
     }
@@ -74,11 +75,44 @@ const skipBoot = (page) =>
   check("any key skips the boot", true);
   check("the shell is behind it", await page.locator("#shell-input").isVisible());
 
-  /* and it does not play twice in one session */
+  /* ---- the guide follows the boot, on a first visit ---- */
+  const guide = page.locator("[data-guide]");
+  await guide.waitFor({ state: "visible", timeout: 4000 });
+  check("the guide follows the boot on a first visit", true);
+
+  await page.waitForTimeout(1200);
+  const panelOne = await guide.textContent();
+  check(
+    "the guide explains the terminal first",
+    panelOne.includes("Type a command"),
+    panelOne.replace(/\s+/g, " ").slice(0, 60)
+  );
+  await page.screenshot({ path: resolve(OUT, "01-guide.png") });
+
+  const pageCount = (await guide.textContent()).match(/(\d) \/ (\d)/);
+  check("the guide is paged", Boolean(pageCount), pageCount ? pageCount[0] : "no counter");
+
+  /* Enter advances, and the last panel closes it. */
+  for (let i = 0; i < 10 && (await page.locator("[data-guide]").count()) > 0; i += 1) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(260);
+  }
+  check("the guide can be paged to the end", (await page.locator("[data-guide]").count()) === 0);
+
+  /* and it does not come back unasked */
   await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
+  check("the guide does not reopen", (await page.locator("[data-guide]").count()) === 0);
   check("the boot plays once per session", (await page.locator("[data-boot]").count()) === 0);
+
+  /* but it reopens on request */
+  await page.locator("#shell-input").fill("guide");
+  await page.locator("#shell-input").press("Enter");
+  await page.waitForTimeout(400);
+  check("the guide reopens on command", (await page.locator("[data-guide]").count()) === 1);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  check("escape closes the guide", (await page.locator("[data-guide]").count()) === 0);
 
   await page.close();
 }
@@ -289,6 +323,35 @@ const skipBoot = (page) =>
   });
   check("a block cursor sits in the input", caret && caret.width >= 6, JSON.stringify(caret));
   await input.fill("");
+
+  /* ---- the housing and the tube ---- */
+  const screen = page.locator("[data-crt]");
+  check("the screen is set into a housing", await screen.isVisible());
+  check("the tube starts on", (await screen.getAttribute("data-crt")) === "on");
+
+  const scan = await page.evaluate(() => {
+    const el = document.querySelector("[data-crt]");
+    const before = getComputedStyle(el, "::before").backgroundImage;
+    const after = getComputedStyle(el, "::after").backgroundImage;
+    return { before, after };
+  });
+  check("scanlines are drawn", scan.before.includes("repeating-linear-gradient"));
+  check("the glass vignettes", scan.after.includes("radial-gradient"));
+
+  await runCommand("crt");
+  await page.waitForTimeout(300);
+  check("crt turns the tube off", (await screen.getAttribute("data-crt")) === "off");
+  const scanOff = await page.evaluate(
+    () => getComputedStyle(document.querySelector("[data-crt]"), "::before").backgroundImage
+  );
+  check("the scanlines really go", !scanOff.includes("repeating-linear-gradient"), scanOff.slice(0, 24));
+  await page.screenshot({ path: resolve(OUT, "08-crt-off.png") });
+  await runCommand("crt");
+  await page.waitForTimeout(300);
+  check("crt turns it back on", (await screen.getAttribute("data-crt")) === "on");
+
+  const sideNav = page.locator('nav[aria-label="Sections"] a');
+  check("the housing carries section labels", (await sideNav.count()) === 6);
 
   check("no console or page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
   await page.close();

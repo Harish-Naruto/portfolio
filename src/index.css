@@ -15,7 +15,11 @@
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* --- B4 Backgrounds. Flat only, drawn from the approved dark list. --- */
+  /* --- B4 Backgrounds. Flat only, drawn from the approved dark list.
+         The housing around the screen is a second surface from the same
+         list, so the tube reads as inset without inventing a colour. --- */
+  --color-shell: #1f1f1f;
+  --color-shell-deep: #181818;
   --color-canvas: #131209;
   --color-surface: #181818;
   --color-surface-2: #1f1f1f;
@@ -250,6 +254,66 @@
     transform: translateY(0);
   }
 
+  /* ===========================================================================
+     CRT
+     A deliberate exception to B4, which bans background gradients. The brief
+     asked for a cathode ray tube, and scanlines and a vignette are gradients
+     by construction. They are confined to this file, they sit on overlay
+     layers rather than on any content background, and the `crt` command turns
+     the whole thing off.
+
+     Both layers are kept faint on purpose. Amber on the canvas measures
+     9.1:1 and body text 12:1, so a 2.8% wash costs a little headroom and
+     leaves every value well clear of 4.5:1.
+     =========================================================================== */
+
+  .crt { position: relative; isolation: isolate; }
+
+  /* scanlines */
+  .crt::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 1px,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0) 3px
+    );
+    animation: crt-flicker 9s steps(1, end) infinite;
+  }
+
+  /* the curve of the glass, as a vignette */
+  .crt::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 41;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 118% 128% at 50% 50%,
+      rgba(0, 0, 0, 0) 52%,
+      rgba(0, 0, 0, 0.42) 100%
+    );
+  }
+
+  /* The phosphor bloom. currentColor means it follows the accent through
+     every stop of the theme ring without a second variable. */
+  .crt-glow,
+  .crt-glow * {
+    text-shadow: 0 0 2px currentColor;
+  }
+
+  @keyframes crt-flicker {
+    0%, 96%, 100% { opacity: 1; }
+    97%           { opacity: 0.72; }
+    98%           { opacity: 1; }
+    99%           { opacity: 0.86; }
+  }
+
   /* The block cursor sitting in the input. The browser's own thin caret is
      turned off with caret-transparent, and monospace means this block can be
      placed at `draft.length` ch without measuring anything. */
@@ -288,4 +352,6 @@
   .printed { opacity: 1; transform: none; }
   .type-caret,
   .caret-block { animation: none; }
+  /* The scanlines stay, the flicker does not. */
+  .crt::before { animation: none; }
 }
