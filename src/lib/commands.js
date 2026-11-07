@@ -22,7 +22,6 @@ export const COMMANDS = [
   { name: "resume", usage: "resume", blurb: "the CV, and where it lives", path: "/resume" },
   { name: "guide", usage: "guide", blurb: "how to get around in here", path: null },
   { name: "theme", usage: "theme", blurb: "cycle the accent colour", path: null },
-  { name: "crt", usage: "crt", blurb: "turn the screen effect off", path: null },
   { name: "clear", usage: "clear", blurb: "back to the start", path: "/" },
 ];
 
@@ -40,6 +39,7 @@ export const SUGGESTED = [
   "faq",
   "contact",
   "theme",
+  "guide",
 ];
 
 const ALIASES = {
@@ -65,7 +65,6 @@ const ALIASES = {
   "?": "guide",
   tutorial: "guide",
   intro: "guide",
-  scanlines: "crt",
   questions: "faq",
   ask: "faq",
   home: "clear",

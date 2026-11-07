@@ -151,15 +151,28 @@ const INTRO_DONE = () => {
   );
   check("B7 reduced motion removes the movement", noShift);
 
-  /* The tube keeps its scanlines, which are static, and loses the flicker,
-     which is not. */
-  const tube = await page.evaluate(() => {
-    const el = document.querySelector("[data-crt]");
-    const before = getComputedStyle(el, "::before");
-    return { image: before.backgroundImage, animation: before.animationName };
-  });
-  check("B7 reduced motion keeps the scanlines", tube.image.includes("repeating-linear-gradient"));
-  check("B7 reduced motion stops the flicker", tube.animation === "none", tube.animation);
+  /* B4: no background on the page is a gradient. The screen effect that used
+     to be the one exception is gone, so this is now enforceable. */
+  const gradients = await page.$$eval("body *", (els) =>
+    els
+      .filter((el) => {
+        /* B5 allows exactly one: the white to grey on hero heading text,
+           which is clipped to the glyphs and is not a background anyone
+           sees as a background. */
+        if (el.classList.contains("hero-gradient-text")) return false;
+        for (const pseudo of [null, "::before", "::after"]) {
+          const image = getComputedStyle(el, pseudo).backgroundImage;
+          if (image && image !== "none" && image.includes("gradient")) return true;
+        }
+        return false;
+      })
+      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`)
+  );
+  check(
+    "B4 no background gradients outside the hero heading",
+    gradients.length === 0,
+    gradients.slice(0, 3).join(", ")
+  );
 
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await page.waitForTimeout(250);

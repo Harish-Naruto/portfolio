@@ -58,7 +58,9 @@ export default function StatusRail({ uptime, accentName, history }) {
   return (
     <aside
       aria-label="Session status"
-      className="hidden w-[300px] shrink-0 flex-col gap-300 overflow-y-auto border-l border-line px-300 py-300 xl:flex"
+      /* No left border any more: the terminal beside it has an edge of its
+         own, and the gap between them does the separating. */
+      className="hidden w-[292px] shrink-0 flex-col gap-300 overflow-y-auto px-200 py-200 xl:flex"
     >
       {/* ---------- who ---------- */}
       <div className="flex items-center gap-200">

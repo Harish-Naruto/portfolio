@@ -33,10 +33,19 @@ export default function BootView() {
   return (
     <>
       <Seo path="/" jsonLd={jsonLd} />
-      <View className="flex flex-col gap-500">
+      <View className="flex flex-col gap-400">
         <Printout step={90} delay={60} className="gap-0">
           <Line tone="dim">{`booting ${person.host}`}</Line>
+        </Printout>
+
+        {/* The banner sits outside the numbered column. At 390px the gutter
+            is the difference between the wordmark fitting and being cut in
+            half, and a line number on a picture earns nothing. */}
+        <Printout numbered={false} delay={180}>
           <AsciiBanner className="py-100" />
+        </Printout>
+
+        <Printout start={2} step={90} delay={320} className="gap-0">
           <Line tone="good">{`[ ok ]  profile`}</Line>
           <Line tone="good">{`[ ok ]  work/      ${projects.length} projects`}</Line>
           <Line tone="good">{`[ ok ]  contact`}</Line>

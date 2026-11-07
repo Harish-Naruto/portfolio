@@ -80,7 +80,10 @@ const skipBoot = (page) =>
   await guide.waitFor({ state: "visible", timeout: 4000 });
   check("the guide follows the boot on a first visit", true);
 
-  await page.waitForTimeout(1200);
+  /* One press finishes the line rather than waiting out the typing, which
+     makes this independent of the characters per second. */
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(250);
   const panelOne = await guide.textContent();
   check(
     "the guide explains the terminal first",
@@ -324,34 +327,63 @@ const skipBoot = (page) =>
   check("a block cursor sits in the input", caret && caret.width >= 6, JSON.stringify(caret));
   await input.fill("");
 
-  /* ---- the housing and the tube ---- */
-  const screen = page.locator("[data-crt]");
-  check("the screen is set into a housing", await screen.isVisible());
-  check("the tube starts on", (await screen.getAttribute("data-crt")) === "on");
-
-  const scan = await page.evaluate(() => {
-    const el = document.querySelector("[data-crt]");
-    const before = getComputedStyle(el, "::before").backgroundImage;
-    const after = getComputedStyle(el, "::after").backgroundImage;
-    return { before, after };
-  });
-  check("scanlines are drawn", scan.before.includes("repeating-linear-gradient"));
-  check("the glass vignettes", scan.after.includes("radial-gradient"));
-
-  await runCommand("crt");
-  await page.waitForTimeout(300);
-  check("crt turns the tube off", (await screen.getAttribute("data-crt")) === "off");
-  const scanOff = await page.evaluate(
-    () => getComputedStyle(document.querySelector("[data-crt]"), "::before").backgroundImage
+  /* ---- no frame: the terminal is the whole window ---- */
+  check("no id appears twice", (await page.locator("#shell-input").count()) === 1);
+  check(
+    "no drawn machine is left",
+    (await page.locator("[data-machine], [data-chin], [data-screen], [data-homerow], .crt").count()) === 0
   );
-  check("the scanlines really go", !scanOff.includes("repeating-linear-gradient"), scanOff.slice(0, 24));
-  await page.screenshot({ path: resolve(OUT, "08-crt-off.png") });
-  await runCommand("crt");
-  await page.waitForTimeout(300);
-  check("crt turns it back on", (await screen.getAttribute("data-crt")) === "on");
 
-  const sideNav = page.locator('nav[aria-label="Sections"] a');
-  check("the housing carries section labels", (await sideNav.count()) === 6);
+  const fills = await page.evaluate(() => {
+    const r = document.querySelector("[data-shell]").getBoundingClientRect();
+    return {
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+    };
+  });
+  check(
+    "the terminal fills the window",
+    fills.w === fills.vw && fills.h === fills.vh,
+    JSON.stringify(fills)
+  );
+
+  /* ---- the surfaces are actually distinct ---- */
+  const layers = await page.evaluate(() => {
+    const lum = (css) => {
+      const parts = css.match(/\d+/g).map(Number).slice(0, 3);
+      const [r, g, b] = parts.map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
+    /* #main is transparent, so read the page colour off the shell root. */
+    return { canvas: lum(bg("[data-shell]")), bar: lum(bg("#status-strip")) };
+  });
+  check(
+    "the bars lift clear of the page",
+    layers.bar > layers.canvas * 3,
+    `canvas ${layers.canvas.toFixed(4)} vs bar ${layers.bar.toFixed(4)}`
+  );
+
+  /* ---- the terminal is a window, with the rail beside it ---- */
+  const panes = await page.evaluate(() => {
+    const t = document.querySelector("[data-terminal]").getBoundingClientRect();
+    const rail = document.querySelector('aside[aria-label="Session status"]');
+    const r = rail.getBoundingClientRect();
+    return {
+      inset: Math.round(t.left),
+      gap: Math.round(r.left - t.right),
+      border: getComputedStyle(document.querySelector("[data-terminal]")).borderTopWidth,
+    };
+  });
+  check("the terminal is inset from the window edge", panes.inset >= 16, `${panes.inset}px in`);
+  check("the terminal has an edge of its own", panes.border !== "0px", panes.border);
+  check("a gap separates the terminal from the rail", panes.gap >= 12, `${panes.gap}px`);
+  await page.screenshot({ path: resolve(OUT, "08-full-bleed.png") });
 
   check("no console or page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
   await page.close();
@@ -403,6 +435,7 @@ const skipBoot = (page) =>
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   check("no overflow on the explorer at 390px", overflowWork <= 1, `${overflowWork}px over`);
+
 
   await page.close();
 }

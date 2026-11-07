@@ -106,22 +106,32 @@ SITE_ORIGIN=https://yourdomain.com npm run build
 This is not a landing page with a terminal on it. The terminal is the whole
 interface.
 
-**The housing.** The screen is set into a device. On a desktop that is a
-console: a bezel, the section labels repeated down the right edge, a dial, and
-a legend of keys along the bottom. On a phone it is a pocket terminal: a
-speaker grille and a power light above the screen, three soft keys below it.
+**No frame.** The terminal fills the window. An earlier pass drew a monitor
+around it, with a bezel, a chin and a stand, and it was wrong on three
+counts: at that fidelity it reads as rounded boxes rather than a machine,
+the chin filled up with furniture that did no work, and the case took space
+from the only thing anyone came for. The character belongs in the content,
+which is where it was already working: the boot log, the ASCII, the prompt,
+the typography.
 
-**The tube.** Scanlines, a vignette for the curve of the glass, a phosphor
-bloom on the text that follows the accent through every stop of the theme
-ring, and a slow flicker. The `crt` command turns all of it off, and reduced
-motion keeps the scanlines but stops the flicker.
+A photograph of a real monitor was considered and rejected too. The licence
+on anything worth using is a real risk on a page that represents a person,
+and a photographed screen aperture has one fixed aspect ratio, which would
+letterbox the site on a wide display and need a second image for the phone.
 
-This is a deliberate exception to **B4**, which bans background gradients:
-scanlines and a vignette are gradients by construction. The brief asked for a
-cathode ray tube. The layers are confined to `index.css`, they sit on overlay
-pseudo elements rather than on any content background, and they are faint on
-purpose: amber measures 9.1:1 on the canvas and body text 12:1, so a 5% wash
-leaves every value well clear of 4.5:1.
+**No screen effect.** No scanlines, no vignette, no glow, so **B4 holds with
+no exceptions**: `verify-motion.mjs` walks every element and pseudo element
+on the page and fails on any background gradient except the white to grey
+clipped to the hero heading, which B5 asks for.
+
+**Surfaces that separate.** The dark list in B4 is narrow and its middle is
+crowded, so an earlier palette ran canvas, `#181818`, `#1f1f1f`, `#272727`,
+four values close enough in luminance that panels dissolved into the page and
+the screen read as one murky slab. Every surface moved up a step and the
+default border became the lighter of the two. Nothing outside the approved
+list was invented; the range is simply used across its whole width instead of
+bunched in the middle. `inspect.mjs` measures the luminance of the page
+against the bars and fails if they are not clearly apart.
 
 **The guide.** A dialogue box in the register of a game tutorial: four panels,
 text typing itself out, the same key finishing the line and turning the page.
@@ -187,7 +197,6 @@ src/
   lib/commands.js        command to route resolution: pure, no DOM, no React
   hooks/useTyped.js      the typewriter and the line by line stagger
   components/
-    Device.jsx           the housing: bezel, side labels, key legend, soft keys
     Shell.jsx            chrome, the pinned command, the flight, the input
     BootSequence.jsx     the kernel log, once per session
     Guide.jsx            the tutorial box, once ever

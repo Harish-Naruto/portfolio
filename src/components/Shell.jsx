@@ -6,8 +6,11 @@ import { commandForPath, complete, resolveCommand, SUGGESTED } from "../lib/comm
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
 import BootSequence, { shouldBoot } from "./BootSequence";
-import Device from "./Device";
 import Guide, { shouldGuide } from "./Guide";
+
+/* Shown in the status strip. The terminal teaches its own keyboard rather
+   than putting a legend on a drawn machine around it. */
+const KEY_HINTS = "↵ run · ⇥ complete · ↑↓ history";
 
 /* The flight, in milliseconds. Slow enough to read the word travelling,
    short enough that it never delays the result. */
@@ -76,7 +79,6 @@ export default function Shell() {
   const [barDelay, setBarDelay] = useState(0);
   const [ghost, setGhost] = useState(null);
   const [booting, setBooting] = useState(shouldBoot);
-  const [crt, setCrt] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const viewportRef = useRef(null);
@@ -159,7 +161,6 @@ export default function Shell() {
       if (result.kind === "action") {
         setError(null);
         if (result.action === "theme") setAccent((i) => (i + 1) % ACCENTS.length);
-        if (result.action === "crt") setCrt((v) => !v);
         if (result.action === "guide") setGuideOpen(true);
         return;
       }
@@ -207,14 +208,12 @@ export default function Shell() {
 
   return (
     <>
-      <Device
-        crt={crt}
-        onGuide={() => setGuideOpen(true)}
-        onFocusInput={() => inputRef.current?.focus()}
-      >
-        <div className="flex h-full flex-col overflow-hidden bg-canvas">
+        <div
+          data-shell="true"
+          className="flex h-[100dvh] flex-col overflow-hidden bg-canvas"
+        >
       {/* ---------- window chrome ---------- */}
-      <header className="shrink-0 bg-surface-2">
+      <header className="shrink-0 border-b border-line bg-surface">
         <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
           <span className="flex gap-50" aria-hidden="true">
             <span className="size-[10px] rounded-full bg-line-strong" />
@@ -259,9 +258,15 @@ export default function Shell() {
       </header>
 
       {/* ---------- command, result, and the status rail ---------- */}
-      <div className={`${SHELL_WIDTH} flex min-h-0 flex-1`}>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div id="command-bar" className="shrink-0 border-b border-line">
+      <div className={`${SHELL_WIDTH} flex min-h-0 flex-1 gap-200 px-200 py-200 md:px-300`}>
+        {/* The terminal is a window of its own rather than the whole page.
+            Giving it an edge is what lets the rail beside it read as a
+            separate thing, and stops the output running into both margins. */}
+        <div
+          data-terminal="true"
+          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
+        >
+          <div id="command-bar" className="shrink-0 border-b border-line bg-surface">
             <p className="flex flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
               <Prompt />
               <span ref={commandTextRef} className="inline-block min-h-[20px] text-ink">
@@ -274,7 +279,7 @@ export default function Shell() {
           <main
             id="main"
             ref={viewportRef}
-            className="term-scroll min-h-0 flex-1 overflow-y-auto"
+            className="term-scroll min-h-0 flex-1 overflow-y-auto bg-canvas"
           >
             <Outlet />
           </main>
@@ -346,7 +351,7 @@ export default function Shell() {
           </button>
         </div>
 
-        <div className={`${SHELL_WIDTH} term-scroll flex gap-75 overflow-x-auto px-200 pb-100 md:px-300`}>
+        <div className={`${SHELL_WIDTH} rail-scroll flex gap-75 overflow-x-auto px-200 pb-100 md:px-300`}>
           {SUGGESTED.map((cmd) => (
             <button
               key={cmd}
@@ -369,21 +374,19 @@ export default function Shell() {
       </div>
 
       {/* ---------- status strip ---------- */}
-      <div id="status-strip" className="shrink-0 border-t border-line bg-surface-2">
+      <div id="status-strip" className="shrink-0 border-t border-line-soft bg-surface-2">
         <div
-          className={`${SHELL_WIDTH} flex items-center gap-200 px-200 py-50 font-mono caption-5 md:px-300`}
+          className={`${SHELL_WIDTH} flex items-center gap-300 px-200 py-50 font-mono caption-5 md:px-300`}
         >
           <span className="text-accent">{pathLabel(pathname)}</span>
+          <span className="hidden text-ink-dim lg:inline">{KEY_HINTS}</span>
           <span className="ml-auto flex items-center gap-200 text-ink-dim">
             <span>{history.length} run</span>
-            <span className="hidden sm:inline">{ACCENTS[accent].name}</span>
-            <span className="hidden sm:inline">{uptime}</span>
             <span>{clock}</span>
           </span>
         </div>
       </div>
         </div>
-      </Device>
 
       {/* ---------- the command in flight ---------- */}
       {ghost ? (
