@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /privacy
+Disallow: /terms
+
+Sitemap: https://harish-naruto.github.io/portfolio/sitemap.xml

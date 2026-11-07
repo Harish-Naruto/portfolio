@@ -1,0 +1,169 @@
+/* ---------------------------------------------------------------------------
+   Behaviour checks that a screenshot cannot prove.
+     B7   output arrives progressively, and only transform and opacity move
+     B7   reduced motion shows everything at once, with no movement
+     B11  the tagline lights one word at a time, in reading order
+     ---  typed text is typed, and the caret leaves when the typing is done
+   Run: node scripts/verify-motion.mjs [baseURL]
+   --------------------------------------------------------------------------- */
+
+import { chromium } from "playwright";
+
+const BASE = process.argv[2] || "http://localhost:4173";
+const results = [];
+const check = (name, pass, detail = "") => results.push({ name, pass, detail });
+
+const browser = await chromium.launch();
+
+/* ---------- B11 word by word, now driven by time rather than scroll ------- */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+
+  const total = await page.$$eval("[data-lit]", (els) => els.length);
+  const samples = [];
+  for (let i = 0; i < 10; i += 1) {
+    samples.push(
+      await page.$$eval("[data-lit]", (els) => els.filter((e) => e.dataset.lit === "true").length)
+    );
+    await page.waitForTimeout(260);
+  }
+
+  check("B11 the tagline has at least two lines of words", total >= 8, `${total} words`);
+  check("B11 words start muted", samples[0] === 0, `first sample lit ${samples[0]} of ${total}`);
+  check("B11 all words end lit", samples.at(-1) === total, `last sample lit ${samples.at(-1)}`);
+  check(
+    "B11 activation only moves forward",
+    samples.every((n, i) => i === 0 || n >= samples[i - 1]),
+    samples.join(" -> ")
+  );
+  check("B11 words arrive gradually", new Set(samples).size >= 4, samples.join(" -> "));
+
+  /* Reading order: the lit ones must be a prefix of the DOM order. */
+  await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  const prefix = await page.$$eval("[data-lit]", (els) => {
+    const flags = els.map((e) => e.dataset.lit === "true");
+    const firstDark = flags.indexOf(false);
+    return firstDark === -1 || !flags.slice(firstDark).includes(true);
+  });
+  check("B11 lights in reading order", prefix);
+
+  await page.close();
+}
+
+/* ---------- B7 printed output arrives progressively ---------------------- */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${BASE}/help`, { waitUntil: "networkidle" });
+
+  const early = await page.$$eval('[data-printed="true"]', (els) => els.length);
+  await page.waitForTimeout(1400);
+  const late = await page.$$eval('[data-printed="true"]', (els) => els.length);
+  const total = await page.$$eval("[data-printed]", (els) => els.length);
+
+  check("B7 output starts unprinted", early < total, `${early} of ${total} at first sample`);
+  check("B7 output finishes printed", late === total, `${late} of ${total}`);
+
+  /* Only transform and opacity are declared on the transition. */
+  const props = await page.$eval(".printed", (el) =>
+    getComputedStyle(el).transitionProperty.split(",").map((s) => s.trim())
+  );
+  check(
+    "B7 only transform and opacity transition",
+    props.every((p) => ["opacity", "transform"].includes(p)),
+    props.join(", ")
+  );
+
+  await page.close();
+}
+
+/* ---------- typed text is actually typed ---------------------------------- */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+
+  const first = (await page.locator("h1").textContent()).trim().length;
+  await page.waitForTimeout(700);
+  const middle = (await page.locator("h1").textContent()).trim().length;
+  await page.waitForTimeout(2000);
+  const end = (await page.locator("h1").textContent()).trim().length;
+
+  check("the headline types in", first < middle && middle <= end, `${first} -> ${middle} -> ${end}`);
+  check("the caret leaves when typing is done", (await page.locator("h1 .type-caret").count()) === 0);
+
+  /* The command bar types the command rather than pasting it. */
+  await page.locator("#shell-input").fill("stack");
+  await page.locator("#shell-input").press("Enter");
+  await page.waitForURL("**/stack");
+  const barEarly = await page.evaluate(
+    () => document.getElementById("main").previousElementSibling.textContent.length
+  );
+  await page.waitForTimeout(600);
+  const barLate = await page.evaluate(
+    () => document.getElementById("main").previousElementSibling.textContent.length
+  );
+  check("the command types into the bar", barEarly < barLate, `${barEarly} -> ${barLate}`);
+
+  await page.close();
+}
+
+/* ---------- B7 reduced motion -------------------------------------------- */
+{
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+
+  await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(250);
+
+  const allLit = await page.$$eval("[data-lit]", (els) =>
+    els.every((e) => e.dataset.lit === "true")
+  );
+  check("B7 reduced motion lights every word at once", allLit);
+
+  const allPrinted = await page.$$eval("[data-printed]", (els) =>
+    els.every((e) => e.dataset.printed === "true")
+  );
+  check("B7 reduced motion prints every line at once", allPrinted);
+
+  const noShift = await page.$$eval(".printed", (els) =>
+    els.every((e) => {
+      const t = getComputedStyle(e).transform;
+      return t === "none" || t === "matrix(1, 0, 0, 1, 0, 0)";
+    })
+  );
+  check("B7 reduced motion removes the movement", noShift);
+
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(250);
+  const headline = (await page.locator("h1").textContent()).trim();
+  check(
+    "B7 reduced motion shows the headline whole",
+    headline.includes("under concurrent load"),
+    headline
+  );
+
+  await context.close();
+}
+
+await browser.close();
+
+const GREEN = "\x1b[32m", RED = "\x1b[31m", DIM = "\x1b[2m", OFF = "\x1b[0m";
+let failed = 0;
+for (const r of results) {
+  if (r.pass) console.log(`  ${GREEN}ok${OFF}   ${r.name}${r.detail ? ` ${DIM}(${r.detail})${OFF}` : ""}`);
+  else {
+    failed++;
+    console.log(`  ${RED}FAIL${OFF} ${r.name}${r.detail ? ` ${DIM}(${r.detail})${OFF}` : ""}`);
+  }
+}
+console.log(
+  failed === 0
+    ? `\n${GREEN}PASS${OFF} ${results.length} behaviour checks\n`
+    : `\n${RED}${failed} of ${results.length} behaviour checks failed${OFF}\n`
+);
+process.exit(failed === 0 ? 0 : 1);
