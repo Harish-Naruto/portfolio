@@ -24,12 +24,72 @@ const check = (label, pass, detail = "") =>
 
 const browser = await chromium.launch();
 
+/* Every page after the boot test starts with the session already marked as
+   booted, so the overlay never stands between a check and the thing it is
+   checking. */
+const skipBoot = (page) =>
+  page.addInitScript(() => {
+    try {
+      window.sessionStorage.setItem("harish.booted", "1");
+    } catch {
+      /* private mode */
+    }
+  });
+
+/* ---------------- the boot log ---------------- */
+{
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+  });
+
+  await page.goto(`${BASE}/`, { waitUntil: "commit" });
+  const boot = page.locator("[data-boot]");
+  await boot.waitFor({ state: "visible", timeout: 4000 });
+  check("the site boots on first load", true);
+
+  await page.waitForTimeout(1400);
+  const log = await boot.textContent();
+  check(
+    "the boot log reports real state",
+    log.includes("repositories on /dev/github") && log.includes("[  OK  ]"),
+    log.replace(/\s+/g, " ").slice(0, 70)
+  );
+  /* The parent re-renders every second for its clock. If the sequence is
+     keyed to a prop that changes, the log restarts partway down. */
+  const kernelLines = (log.match(/harish\.dev kernel/g) || []).length;
+  check("the boot log plays once, not on a loop", kernelLines === 1, `${kernelLines} kernel banners`);
+
+  const stamps = [...log.matchAll(/\[\s*([\d.]+)\]/g)].map((m) => Number(m[1]));
+  check(
+    "the boot timestamps only move forward",
+    stamps.every((n, i) => i === 0 || n >= stamps[i - 1]),
+    stamps.slice(0, 6).join(" ")
+  );
+  await page.screenshot({ path: resolve(OUT, "00-boot-log.png") });
+
+  /* any key skips */
+  await page.keyboard.press("Escape");
+  await boot.waitFor({ state: "detached", timeout: 3000 });
+  check("any key skips the boot", true);
+  check("the shell is behind it", await page.locator("#shell-input").isVisible());
+
+  /* and it does not play twice in one session */
+  await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  check("the boot plays once per session", (await page.locator("[data-boot]").count()) === 0);
+
+  await page.close();
+}
+
 /* ---------------- desktop ---------------- */
 {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
   });
+  await skipBoot(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -242,6 +302,7 @@ const browser = await chromium.launch();
     isMobile: true,
     hasTouch: true,
   });
+  await skipBoot(page);
 
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);

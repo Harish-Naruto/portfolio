@@ -106,6 +106,13 @@ SITE_ORIGIN=https://yourdomain.com npm run build
 This is not a landing page with a terminal on it. The terminal is the whole
 interface.
 
+**The boot.** Landing on `/` plays a kernel log on the way up, the way a
+Linux box does. The numbers in it are real: the repository count and language
+share come from the GitHub snapshot, and the timestamps are the actual
+milliseconds since the component mounted, so the log is a record of the page
+loading rather than a prop. It plays once per session, never under reduced
+motion, and any key or click skips it.
+
 **The interaction model.** One screen, which never scrolls as a document.
 You type a command into the bar at the bottom. On Enter the text lifts out of
 the input and flies up to the bar pinned at the top, lands, types itself out,
@@ -118,10 +125,32 @@ reflows. Under `prefers-reduced-motion` it never runs at all, and the command
 simply appears in the bar.
 
 **The furniture.** A line number gutter down the left of every printed block,
-a status rail on the right carrying live session facts (host, uptime, repo
-count, the accent in use, and what you have run), and a status strip along the
-bottom with the shell path, the run count and a clock. The rail shows from
-1280px up; below that the content takes the full width.
+a status rail on the right, and a status strip along the bottom with the shell
+path, the run count and a clock. The rail carries the avatar, live session
+facts (host, uptime, the accent in use, what you have run) and the GitHub
+snapshot. It shows from 1280px up; below that the content takes the full
+width.
+
+`about` is laid out the way `neofetch` prints: the picture on the left, the
+machine's specification on the right, the palette strip underneath, then the
+language share.
+
+## GitHub data
+
+`npm run github` reads the public profile and writes `src/data/github.json`
+plus `public/avatar.png`. A build time snapshot rather than a runtime fetch:
+the page then needs no network, cannot be rate limited in front of a visitor,
+and cannot show a spinner where a number should be. The snapshot carries the
+date it was taken and the UI prints that date, so a stale number is never
+passed off as live. Re-run it whenever the numbers matter.
+
+The avatar is downloaded rather than hotlinked, so opening the page tells
+GitHub nothing about who is reading it.
+
+One honest note the UI makes itself: by bytes, the languages read TypeScript
+50.1% and Go 5%. That is true and it is also misleading, because a React app
+is simply more characters than a Go service doing more work. The `about` view
+says so next to the figures rather than quietly picking a flattering metric.
 
 Commands are routes, so every destination is still a shareable URL and the
 back button still means something. Nothing needs typing either: every command

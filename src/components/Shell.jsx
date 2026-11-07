@@ -5,6 +5,13 @@ import { person, projects } from "../data/site";
 import { commandForPath, complete, resolveCommand, SUGGESTED } from "../lib/commands";
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
+import BootSequence, { shouldBoot } from "./BootSequence";
+
+/* The flight, in milliseconds. Slow enough to read the word travelling,
+   short enough that it never delays the result. */
+const FLIGHT_MS = 620;
+const FLIGHT_FADE_DELAY = 440;
+const BAR_DELAY = 480;
 
 /* The `theme` ring. Every stop clears 7:1 on the canvas, so no state of the
    interface drops below the contrast floor. */
@@ -66,6 +73,7 @@ export default function Shell() {
   const [accent, setAccent] = useState(0);
   const [barDelay, setBarDelay] = useState(0);
   const [ghost, setGhost] = useState(null);
+  const [booting, setBooting] = useState(shouldBoot);
 
   const viewportRef = useRef(null);
   const inputRef = useRef(null);
@@ -118,7 +126,10 @@ export default function Shell() {
         setGhost((g) => (g && g.id === id ? { ...g, moving: true } : g))
       )
     );
-    window.setTimeout(() => setGhost((g) => (g && g.id === id ? null : g)), 580);
+    window.setTimeout(
+      () => setGhost((g) => (g && g.id === id ? null : g)),
+      FLIGHT_MS + 180
+    );
     return true;
   }, []);
 
@@ -141,7 +152,7 @@ export default function Shell() {
       if (result.kind === "route") {
         setError(null);
         const flew = flyToTop(result.command, sourceEl);
-        setBarDelay(flew ? 320 : 0);
+        setBarDelay(flew ? BAR_DELAY : 0);
         navigate(result.to);
         return;
       }
@@ -366,12 +377,16 @@ export default function Shell() {
               : "translate3d(0, 0, 0)",
             opacity: ghost.moving ? 0 : 1,
             transition:
-              "transform 420ms var(--ease-base), opacity 180ms var(--ease-base) 300ms",
+              `transform ${FLIGHT_MS}ms var(--ease-base), ` +
+              `opacity 200ms var(--ease-base) ${FLIGHT_FADE_DELAY}ms`,
           }}
         >
           {ghost.text}
         </span>
       ) : null}
+
+      {/* ---------- the boot log, once per session ---------- */}
+      {booting ? <BootSequence onDone={() => setBooting(false)} /> : null}
     </div>
   );
 }

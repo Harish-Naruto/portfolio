@@ -49,6 +49,9 @@ for (const [vpName, viewport] of VIEWPORTS) {
     deviceScaleFactor: 2,
     ...(vpName === "mobile" ? { isMobile: true, hasTouch: true } : {}),
   });
+  await context.addInitScript(() => {
+    try { window.sessionStorage.setItem("harish.booted", "1"); } catch { /* private mode */ }
+  });
 
   for (const [name, path] of PAGES) {
     const page = await context.newPage();
@@ -139,6 +142,9 @@ for (const [vpName, viewport] of VIEWPORTS) {
 /* ---------- og:image, rendered from the site's own tokens ---------- */
 {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  await page.addInitScript(() => {
+    try { window.sessionStorage.setItem("harish.booted", "1"); } catch { /* private mode */ }
+  });
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await page.evaluate(async () => {
     await document.fonts.ready;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AsciiBadge } from "./AsciiMark";
-import { person, projects, stats } from "../data/site";
+import { person } from "../data/site";
+import github from "../data/github.json";
 
 /* Counts up from the moment the shell mounted. A real session timer rather
    than a decorative number. */
@@ -17,11 +17,30 @@ export function useSessionClock() {
   return { seconds, label: `${mm}:${ss}` };
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDate = (iso) => {
+  const [y, m] = iso.split("-");
+  return `${MONTHS[Number(m) - 1]} ${y}`;
+};
+
 function Field({ label, children }) {
   return (
     <div className="flex items-baseline justify-between gap-200">
-      <dt className="font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">{label}</dt>
+      <dt className="shrink-0 font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">
+        {label}
+      </dt>
       <dd className="m-0 min-w-0 truncate font-mono caption-4 text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function Block({ title, children }) {
+  return (
+    <div className="flex flex-col gap-100 border-t border-line pt-300">
+      {title ? (
+        <p className="m-0 font-mono caption-5 uppercase tracking-[0.14em] text-accent">{title}</p>
+      ) : null}
+      {children}
     </div>
   );
 }
@@ -29,34 +48,66 @@ function Field({ label, children }) {
 /* ---------------------------------------------------------------------------
    STATUS RAIL
    The right hand furniture. Everything on it is either live (the session
-   clock, the accent in use, what you have run) or read from site.js, so it
-   stays honest while it fills the width.
+   clock, the accent in use, what you have run) or a dated snapshot of the
+   public GitHub profile, and the snapshot prints its own capture date so a
+   stale number is never passed off as live.
    --------------------------------------------------------------------------- */
 export default function StatusRail({ uptime, accentName, history }) {
-  const goCount = projects.filter((p) => p.stack.includes("Go")).length;
-  const recent = history.slice(0, 5);
+  const recent = history.slice(0, 4);
 
   return (
     <aside
       aria-label="Session status"
-      className="hidden w-[272px] shrink-0 flex-col gap-400 border-l border-line px-300 py-300 xl:flex"
+      className="hidden w-[300px] shrink-0 flex-col gap-300 overflow-y-auto border-l border-line px-300 py-300 xl:flex"
     >
-      <dl className="m-0 flex flex-col gap-100">
-        <Field label="Host">{person.host}</Field>
-        <Field label="User">guest</Field>
-        <Field label="Uptime">{uptime}</Field>
-        <Field label="Shell">zsh</Field>
-      </dl>
+      {/* ---------- who ---------- */}
+      <div className="flex items-center gap-200">
+        <img
+          src={github.avatar}
+          alt={`${person.name}, from his GitHub profile`}
+          width="52"
+          height="52"
+          className="size-[52px] shrink-0 rounded-lg border border-line object-cover"
+        />
+        <div className="flex min-w-0 flex-col">
+          <p className="m-0 truncate font-mono body-5 text-ink">{person.name}</p>
+          <a
+            href={person.github}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="truncate font-mono caption-4 text-ink-dim transition duration-300 ease-base hover:text-accent"
+          >
+            @{github.user}
+          </a>
+        </div>
+      </div>
 
-      <dl className="m-0 flex flex-col gap-100 border-t border-line pt-300">
-        <Field label="Repos">{projects.length}</Field>
-        <Field label="Go">{`${goCount} of ${projects.length}`}</Field>
-        <Field label="Rated">{stats[0].value}</Field>
-        <Field label="Theme">{accentName}</Field>
-      </dl>
+      {/* ---------- the session ---------- */}
+      <Block title="session">
+        <dl className="m-0 flex flex-col gap-50">
+          <Field label="Host">{person.host}</Field>
+          <Field label="User">guest</Field>
+          <Field label="Uptime">{uptime}</Field>
+          <Field label="Shell">zsh</Field>
+          <Field label="Theme">{accentName}</Field>
+        </dl>
+      </Block>
 
-      <div className="flex flex-col gap-100 border-t border-line pt-300">
-        <p className="m-0 font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">History</p>
+      {/* ---------- the profile ---------- */}
+      <Block title="github">
+        <dl className="m-0 flex flex-col gap-50">
+          <Field label="Repos">{github.publicRepos}</Field>
+          <Field label="Own">{github.ownedRepos}</Field>
+          <Field label="Stars">{github.stars}</Field>
+          <Field label="Followers">{github.followers}</Field>
+          <Field label="Since">{shortDate(github.joined)}</Field>
+          <Field label="Pushed">{shortDate(github.lastPush)}</Field>
+        </dl>
+        <p className="m-0 font-mono caption-5 text-ink-dim">read {github.capturedAt}</p>
+      </Block>
+
+      {/* ---------- what you have run ---------- */}
+      <Block title="history">
         {recent.length === 0 ? (
           <p className="m-0 font-mono caption-4 text-ink-dim">nothing yet</p>
         ) : (
@@ -72,24 +123,21 @@ export default function StatusRail({ uptime, accentName, history }) {
             ))}
           </ol>
         )}
-      </div>
+      </Block>
 
-      <div className="mt-auto flex flex-col gap-200">
-        <AsciiBadge />
-        <p className="m-0 font-mono caption-5 text-ink-dim">
-          <Link to="/help" className="transition duration-300 ease-base hover:text-accent">
-            help
-          </Link>
-          {" · "}
-          <Link to="/work" className="transition duration-300 ease-base hover:text-accent">
-            work
-          </Link>
-          {" · "}
-          <Link to="/contact" className="transition duration-300 ease-base hover:text-accent">
-            contact
-          </Link>
-        </p>
-      </div>
+      <p className="mt-auto m-0 border-t border-line pt-300 font-mono caption-5 text-ink-dim">
+        <Link to="/help" className="transition duration-300 ease-base hover:text-accent">
+          help
+        </Link>
+        {" · "}
+        <Link to="/work" className="transition duration-300 ease-base hover:text-accent">
+          work
+        </Link>
+        {" · "}
+        <Link to="/contact" className="transition duration-300 ease-base hover:text-accent">
+          contact
+        </Link>
+      </p>
     </aside>
   );
 }

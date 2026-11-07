@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-11-07",
+  "user": "Harish-Naruto",
+  "name": null,
+  "avatar": "/avatar.png",
+  "followers": 12,
+  "following": 7,
+  "publicRepos": 26,
+  "ownedRepos": 18,
+  "stars": 2,
+  "joined": "2024-11-17",
+  "lastPush": "2026-08-10",
+  "languages": [
+    {
+      "name": "TypeScript",
+      "bytes": 861847,
+      "share": 50.1
+    },
+    {
+      "name": "JavaScript",
+      "bytes": 487099,
+      "share": 28.3
+    },
+    {
+      "name": "CSS",
+      "bytes": 133892,
+      "share": 7.8
+    },
+    {
+      "name": "C++",
+      "bytes": 100231,
+      "share": 5.8
+    },
+    {
+      "name": "Go",
+      "bytes": 86480,
+      "share": 5
+    }
+  ]
+}

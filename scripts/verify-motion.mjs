@@ -82,6 +82,15 @@ const browser = await chromium.launch();
 /* ---------- typed text is actually typed ---------------------------------- */
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  /* The boot log is tested in inspect.mjs. Here it would simply stand in
+     front of the headline being measured. */
+  await page.addInitScript(() => {
+    try {
+      window.sessionStorage.setItem("harish.booted", "1");
+    } catch {
+      /* private mode */
+    }
+  });
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 
   const first = (await page.locator("h1").textContent()).trim().length;

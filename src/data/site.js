@@ -407,6 +407,9 @@ export const education = {
   grade: "SGPA 9.1 / 10.0",
   location: "Pune, India",
   period: "Aug 2023 to Aug 2027",
+  /* The start, machine readable, so the about readout can count the time
+     since rather than carrying a number that goes stale. */
+  started: "2023-08",
 };
 
 export const skills = [
