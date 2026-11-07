@@ -98,11 +98,11 @@ const browser = await chromium.launch();
   await page.locator("#shell-input").press("Enter");
   await page.waitForURL("**/stack");
   const barEarly = await page.evaluate(
-    () => document.getElementById("main").previousElementSibling.textContent.length
+    () => document.getElementById("command-bar").textContent.length
   );
   await page.waitForTimeout(600);
   const barLate = await page.evaluate(
-    () => document.getElementById("main").previousElementSibling.textContent.length
+    () => document.getElementById("command-bar").textContent.length
   );
   check("the command types into the bar", barEarly < barLate, `${barEarly} -> ${barLate}`);
 
@@ -145,6 +145,19 @@ const browser = await chromium.launch();
     "B7 reduced motion shows the headline whole",
     headline.includes("under concurrent load"),
     headline
+  );
+
+  /* The command must not fly across the screen when movement is unwanted.
+     It simply appears in the bar. */
+  await page.locator("#shell-input").fill("work");
+  await page.locator("#shell-input").press("Enter");
+  await page.waitForTimeout(140);
+  const ghosts = await page.locator("[data-ghost]").count();
+  check("B7 reduced motion skips the flight", ghosts === 0, `${ghosts} in flight`);
+  await page.waitForURL("**/work");
+  check(
+    "B7 reduced motion still runs the command",
+    (await page.locator("#command-bar").textContent()).includes("work")
   );
 
   await context.close();

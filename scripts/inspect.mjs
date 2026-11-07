@@ -35,7 +35,7 @@ const browser = await chromium.launch();
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
   const input = page.locator("#shell-input");
-  const bar = page.locator("#main").locator("xpath=preceding-sibling::div[1]");
+  const bar = page.locator("#command-bar");
   const main = page.locator("#main");
 
   const runCommand = async (text) => {
@@ -75,7 +75,7 @@ const browser = await chromium.launch();
 
   const geometry = await page.evaluate(() => {
     const m = document.getElementById("main");
-    const b = m.previousElementSibling;
+    const b = document.getElementById("command-bar");
     return {
       barBottom: Math.round(b.getBoundingClientRect().bottom),
       mainTop: Math.round(m.getBoundingClientRect().top),
@@ -182,6 +182,53 @@ const browser = await chromium.launch();
     (await page.locator('nav[aria-label="Project files"] button').count()) === 1
   );
   await page.screenshot({ path: resolve(OUT, "06-explorer.png") });
+
+  /* ---- the flight: the command lifts out of the input and travels up ---- */
+  await input.fill("about");
+  await input.press("Enter");
+  await page.waitForSelector("[data-ghost]", { state: "attached", timeout: 2000 });
+  await page.screenshot({ path: resolve(OUT, "07-in-flight.png") });
+
+  const flight = await page.evaluate(() => {
+    const el = document.querySelector("[data-ghost]");
+    if (!el) return null;
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { x: Math.round(m.m41), y: Math.round(m.m42), text: el.textContent };
+  });
+  check(
+    "the command lifts out of the input",
+    flight && flight.y < -20,
+    flight ? `moved ${flight.y}px up carrying "${flight.text}"` : "no ghost"
+  );
+
+  await page.waitForTimeout(800);
+  check("the flight cleans up after itself", (await page.locator("[data-ghost]").count()) === 0);
+  check("the command landed in the bar", (await bar.textContent()).includes("about"));
+
+  /* ---- the furniture that fills the width ---- */
+  const rail = page.locator('aside[aria-label="Session status"]');
+  check("the status rail shows at 1440", await rail.isVisible());
+  const railText = await rail.textContent();
+  check("the rail carries live session facts", railText.includes("Uptime") && railText.includes("Repos"), railText.replace(/\s+/g, " ").slice(0, 72));
+  check("the rail lists what you have run", railText.includes("about"));
+
+  const strip = await page.locator("#status-strip").textContent();
+  check("the status strip shows the shell path", strip.includes("~/about"), strip.replace(/\s+/g, " ").trim());
+
+  const numbers = await page.$$eval("[data-line]", (els) => els.map((e) => e.dataset.line));
+  check("output lines are numbered", numbers.length > 3 && numbers[0] === "1", `${numbers.length} numbered lines`);
+
+  /* ---- the block cursor ---- */
+  await input.click();
+  await input.fill("wor");
+  await page.waitForTimeout(150);
+  const caret = await page.evaluate(() => {
+    const el = document.querySelector(".caret-block");
+    if (!el) return null;
+    return { left: Math.round(el.getBoundingClientRect().left), width: Math.round(el.getBoundingClientRect().width) };
+  });
+  check("a block cursor sits in the input", caret && caret.width >= 6, JSON.stringify(caret));
+  await input.fill("");
 
   check("no console or page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
   await page.close();

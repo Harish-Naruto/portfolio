@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowElbowDownLeft, GithubLogo } from "@phosphor-icons/react";
-import { person } from "../data/site";
+import { person, projects } from "../data/site";
 import { commandForPath, complete, resolveCommand, SUGGESTED } from "../lib/commands";
-import { useTypewriter } from "../hooks/useTyped";
+import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
+import StatusRail, { useSessionClock } from "./StatusRail";
 
 /* The `theme` ring. Every stop clears 7:1 on the canvas, so no state of the
    interface drops below the contrast floor. */
-const ACCENTS = ["#f2a65a", "#6fd3c7", "#b49bf2", "#ffffff"];
+const ACCENTS = [
+  { hex: "#f2a65a", name: "amber" },
+  { hex: "#6fd3c7", name: "mint" },
+  { hex: "#b49bf2", name: "violet" },
+  { hex: "#ffffff", name: "paper" },
+];
+
+const SHELL_WIDTH = "mx-auto w-full max-w-[1600px]";
 
 export function Prompt({ tail = "~ $", muted = false }) {
   return (
@@ -19,28 +27,57 @@ export function Prompt({ tail = "~ $", muted = false }) {
   );
 }
 
+/* The path shown in the status strip, in shell terms rather than URL terms. */
+function pathLabel(pathname) {
+  if (pathname === "/") return "~";
+  const project = pathname.match(/^\/projects\/([^/]+)$/);
+  if (project) {
+    const hit = projects.find((p) => p.slug === project[1]);
+    return hit ? `~/work/${hit.id}` : "~/work";
+  }
+  return `~${pathname}`;
+}
+
+function useWallClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 10000);
+    return () => window.clearInterval(id);
+  }, []);
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
 /* ---------------------------------------------------------------------------
    THE SHELL
-   One screen. The command you ran is pinned at the top, typed out character
-   by character, and its result prints underneath. Commands resolve to routes,
-   so every view stays a shareable URL and the back button still means
-   something.
+   One screen. Run a command and it lifts out of the input, flies to the bar
+   at the top, and the result prints underneath it. Commands resolve to
+   routes, so every view stays a shareable URL and the back button still
+   means something.
    --------------------------------------------------------------------------- */
 export default function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
   const [draft, setDraft] = useState("");
+  const [focused, setFocused] = useState(false);
   const [history, setHistory] = useState([]);
   const [cursor, setCursor] = useState(-1);
   const [error, setError] = useState(null);
   const [accent, setAccent] = useState(0);
+  const [barDelay, setBarDelay] = useState(0);
+  const [ghost, setGhost] = useState(null);
 
   const viewportRef = useRef(null);
   const inputRef = useRef(null);
+  const inputWrapRef = useRef(null);
+  const commandTextRef = useRef(null);
+  const ghostId = useRef(0);
+
+  const uptime = useSessionClock().label;
+  const clock = useWallClock();
 
   const command = commandForPath(pathname);
-  const { shown, done } = useTypewriter(command, { cps: 68 });
+  const { shown, done } = useTypewriter(command, { cps: 68, delay: barDelay });
 
   /* The result starts at the top every time, which is the whole point of
      pinning the command above it. */
@@ -50,11 +87,43 @@ export default function Shell() {
   }, [pathname]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--color-accent", ACCENTS[accent]);
+    document.documentElement.style.setProperty("--color-accent", ACCENTS[accent].hex);
   }, [accent]);
 
+  /* ---- the flight ----
+     Measure where the text is now and where it is going, then move it with
+     one transform. Nothing reflows, and under reduced motion it never runs:
+     the command simply appears in the bar. */
+  const flyToTop = useCallback((text, sourceEl) => {
+    if (prefersReducedMotion()) return false;
+    const from = (sourceEl || inputWrapRef.current)?.getBoundingClientRect();
+    const to = commandTextRef.current?.getBoundingClientRect();
+    if (!from || !to) return false;
+
+    const id = ghostId.current + 1;
+    ghostId.current = id;
+
+    setGhost({
+      id,
+      text,
+      x: from.left,
+      y: from.top,
+      dx: Math.round(to.left - from.left),
+      dy: Math.round(to.top - from.top),
+      moving: false,
+    });
+
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setGhost((g) => (g && g.id === id ? { ...g, moving: true } : g))
+      )
+    );
+    window.setTimeout(() => setGhost((g) => (g && g.id === id ? null : g)), 580);
+    return true;
+  }, []);
+
   const run = useCallback(
-    (raw) => {
+    (raw, sourceEl) => {
       const text = String(raw || "").trim();
       if (!text) return;
 
@@ -71,12 +140,14 @@ export default function Shell() {
       }
       if (result.kind === "route") {
         setError(null);
+        const flew = flyToTop(result.command, sourceEl);
+        setBarDelay(flew ? 320 : 0);
         navigate(result.to);
         return;
       }
       setError({ message: result.message, hint: result.hint });
     },
-    [navigate]
+    [navigate, flyToTop]
   );
 
   const onKeyDown = (event) => {
@@ -113,101 +184,124 @@ export default function Shell() {
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-canvas">
       {/* ---------- window chrome ---------- */}
       <header className="shrink-0 bg-surface-2">
-        <div className="mx-auto flex w-full max-w-page items-center gap-100 px-200 py-75 md:px-300">
-        <span className="flex gap-50" aria-hidden="true">
-          <span className="size-[10px] rounded-full bg-line-strong" />
-          <span className="size-[10px] rounded-full bg-line-strong" />
-          <span className="size-[10px] rounded-full bg-line-strong" />
-        </span>
-
-        <Link
-          to="/"
-          className="font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
-        >
-          <span aria-hidden="true" className="text-accent">
-            ~/
+        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
+          <span className="flex gap-50" aria-hidden="true">
+            <span className="size-[10px] rounded-full bg-line-strong" />
+            <span className="size-[10px] rounded-full bg-line-strong" />
+            <span className="size-[10px] rounded-full bg-line-strong" />
           </span>
-          harish
-        </Link>
 
-        <span className="ml-auto flex items-center gap-200">
           <Link
-            to="/privacy"
-            className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
+            to="/"
+            className="font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
           >
-            privacy
+            <span aria-hidden="true" className="text-accent">
+              ~/
+            </span>
+            harish
           </Link>
-          <Link
-            to="/terms"
-            className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
-          >
-            terms
-          </Link>
-          <a
-            href={person.github}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="Harish Narote on GitHub, opens in a new tab"
-            className="text-ink-dim transition duration-300 ease-base hover:text-accent"
-          >
-            <GithubLogo size={16} weight="fill" aria-hidden="true" />
-          </a>
-        </span>
+
+          <span className="ml-auto flex items-center gap-200">
+            <Link
+              to="/privacy"
+              className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
+            >
+              privacy
+            </Link>
+            <Link
+              to="/terms"
+              className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
+            >
+              terms
+            </Link>
+            <a
+              href={person.github}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label="Harish Narote on GitHub, opens in a new tab"
+              className="text-ink-dim transition duration-300 ease-base hover:text-accent"
+            >
+              <GithubLogo size={16} weight="fill" aria-hidden="true" />
+            </a>
+          </span>
         </div>
       </header>
 
-      {/* ---------- the command, pinned at the top ---------- */}
-      <div className="shrink-0 border-b border-line bg-canvas">
-        <p className="mx-auto flex w-full max-w-page flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
-          <Prompt />
-          <span className="text-ink">
-            {shown}
-            {done ? null : <span className="type-caret" aria-hidden="true" />}
-          </span>
-        </p>
-      </div>
+      {/* ---------- command, result, and the status rail ---------- */}
+      <div className={`${SHELL_WIDTH} flex min-h-0 flex-1`}>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div id="command-bar" className="shrink-0 border-b border-line">
+            <p className="flex flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
+              <Prompt />
+              <span ref={commandTextRef} className="inline-block min-h-[20px] text-ink">
+                {shown}
+                {done ? null : <span className="type-caret" aria-hidden="true" />}
+              </span>
+            </p>
+          </div>
 
-      {/* ---------- the result ---------- */}
-      <main
-        id="main"
-        ref={viewportRef}
-        className="term-scroll min-h-0 flex-1 overflow-y-auto"
-      >
-        <Outlet />
-      </main>
+          <main
+            id="main"
+            ref={viewportRef}
+            className="term-scroll min-h-0 flex-1 overflow-y-auto"
+          >
+            <Outlet />
+          </main>
+        </div>
+
+        <StatusRail uptime={uptime} accentName={ACCENTS[accent].name} history={history} />
+      </div>
 
       {/* ---------- the input ---------- */}
       <div className="shrink-0 border-t border-line bg-surface">
         {error?.message ? (
           <p
             role="status"
-            className="mx-auto flex w-full max-w-page flex-wrap items-baseline gap-100 px-200 pt-100 font-mono body-6 text-danger md:px-300"
+            className={`${SHELL_WIDTH} flex flex-wrap items-baseline gap-100 px-200 pt-100 font-mono body-6 text-danger md:px-300`}
           >
             {error.message}
             {error.hint ? <span className="text-ink-dim">{error.hint}</span> : null}
           </p>
         ) : null}
 
-        <div className="mx-auto flex w-full max-w-page items-center gap-100 px-200 py-75 md:px-300">
+        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
           <Prompt />
           <label htmlFor="shell-input" className="sr-only">
             Type a command, then press Enter
           </label>
-          <input
-            id="shell-input"
-            ref={inputRef}
-            type="text"
-            value={draft}
-            autoComplete="off"
-            spellCheck="false"
-            placeholder="type help and press Enter"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={onKeyDown}
-            className="min-w-0 flex-1 bg-transparent py-75 font-mono body-6 text-ink placeholder:text-ink-dim focus:outline-none"
-          />
+
+          {/* The block caret. Monospace means one character is exactly 1ch, so
+              the block can sit at the cursor without measuring anything. */}
+          <span
+            ref={inputWrapRef}
+            className="relative flex min-w-0 flex-1 items-center font-mono body-6"
+          >
+            <input
+              id="shell-input"
+              ref={inputRef}
+              type="text"
+              value={draft}
+              autoComplete="off"
+              spellCheck="false"
+              placeholder={focused ? "" : "type help and press Enter"}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onKeyDown}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              className="w-full min-w-0 bg-transparent py-75 font-mono body-6 text-ink caret-transparent placeholder:text-ink-dim focus:outline-none"
+            />
+            {focused && draft.length <= 44 ? (
+              <span
+                aria-hidden="true"
+                className="caret-block pointer-events-none absolute top-1/2 h-[17px] w-[8px] -translate-y-1/2 bg-accent"
+                style={{ left: `${draft.length}ch` }}
+              />
+            ) : null}
+          </span>
+
           <button
             type="button"
-            onClick={() => run(draft)}
+            onClick={(e) => run(draft, e.currentTarget)}
             aria-label="Run command"
             className={
               "flex shrink-0 items-center gap-50 rounded-lg border border-line bg-surface-2 " +
@@ -221,13 +315,13 @@ export default function Shell() {
           </button>
         </div>
 
-        <div className="term-scroll mx-auto flex w-full max-w-page gap-75 overflow-x-auto px-200 pb-100 md:px-300">
+        <div className={`${SHELL_WIDTH} term-scroll flex gap-75 overflow-x-auto px-200 pb-100 md:px-300`}>
           {SUGGESTED.map((cmd) => (
             <button
               key={cmd}
               type="button"
-              onClick={() => {
-                run(cmd);
+              onClick={(e) => {
+                run(cmd, e.currentTarget);
                 inputRef.current?.focus();
               }}
               className={
@@ -242,6 +336,42 @@ export default function Shell() {
           ))}
         </div>
       </div>
+
+      {/* ---------- status strip ---------- */}
+      <div id="status-strip" className="shrink-0 border-t border-line bg-surface-2">
+        <div
+          className={`${SHELL_WIDTH} flex items-center gap-200 px-200 py-50 font-mono caption-5 md:px-300`}
+        >
+          <span className="text-accent">{pathLabel(pathname)}</span>
+          <span className="ml-auto flex items-center gap-200 text-ink-dim">
+            <span>{history.length} run</span>
+            <span className="hidden sm:inline">{ACCENTS[accent].name}</span>
+            <span className="hidden sm:inline">{uptime}</span>
+            <span>{clock}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* ---------- the command in flight ---------- */}
+      {ghost ? (
+        <span
+          aria-hidden="true"
+          data-ghost="true"
+          className="pointer-events-none fixed z-50 whitespace-pre font-mono body-6 text-accent"
+          style={{
+            left: ghost.x,
+            top: ghost.y,
+            transform: ghost.moving
+              ? `translate3d(${ghost.dx}px, ${ghost.dy}px, 0)`
+              : "translate3d(0, 0, 0)",
+            opacity: ghost.moving ? 0 : 1,
+            transition:
+              "transform 420ms var(--ease-base), opacity 180ms var(--ease-base) 300ms",
+          }}
+        >
+          {ghost.text}
+        </span>
+      ) : null}
     </div>
   );
 }

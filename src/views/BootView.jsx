@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "@phosphor-icons/react";
 import Seo from "../components/Seo";
+import { AsciiBanner } from "../components/AsciiMark";
 import { Printout, Line, Blank, View } from "../components/Printout";
 import { useTypewriter, useStagger } from "../hooks/useTyped";
 import { person, hero, stats, projects, education, seo } from "../data/site";
@@ -35,6 +36,7 @@ export default function BootView() {
       <View className="flex flex-col gap-500">
         <Printout step={90} delay={60} className="gap-0">
           <Line tone="dim">{`booting ${person.host}`}</Line>
+          <AsciiBanner className="py-100" />
           <Line tone="good">{`[ ok ]  profile`}</Line>
           <Line tone="good">{`[ ok ]  work/      ${projects.length} projects`}</Line>
           <Line tone="good">{`[ ok ]  contact`}</Line>

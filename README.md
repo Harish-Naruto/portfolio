@@ -67,10 +67,13 @@ writes `screenshots/` and regenerates `public/og.png` from the live headline.
 terminal. It types commands and reads the result back out of the DOM, and it
 checks the geometry of the core idea: that the command really is pinned above
 the result, that a new result starts at the top rather than keeping the last
-scroll position, and that the document itself never scrolls. It also covers
-tab completion, history, the unknown command error, `theme` moving
-`--color-accent`, `clear` returning home, the explorer's tree and filter, the
-captured demo image loading, and 390px with no sideways overflow.
+scroll position, and that the document itself never scrolls. It catches the
+flight in mid air and reads the transform off it, so "the command moves to the
+top" is measured rather than asserted. It also covers tab completion, history,
+the unknown command error, `theme` moving `--color-accent`, `clear` returning
+home, the explorer's tree and filter, the captured demo image loading, the
+rail and strip carrying live values, the numbered gutter, the block cursor,
+and 390px with no sideways overflow.
 
 `verify-motion.mjs` checks the things a screenshot cannot: that text types in
 rather than appearing whole, that the caret leaves when the typing is done,
@@ -104,10 +107,21 @@ This is not a landing page with a terminal on it. The terminal is the whole
 interface.
 
 **The interaction model.** One screen, which never scrolls as a document.
-You type a command into the bar at the bottom. The command resolves to a
-route, jumps to the pinned bar at the top and types itself out there, and the
-result prints underneath it, line after line. Running another command replaces
-the result and returns it to the top.
+You type a command into the bar at the bottom. On Enter the text lifts out of
+the input and flies up to the bar pinned at the top, lands, types itself out,
+and the result prints underneath it line after line. Running another command
+replaces the result and returns it to the top.
+
+The flight is a measured transform: the shell reads where the text is and
+where it is going, then moves a copy of it with one `translate3d`. Nothing
+reflows. Under `prefers-reduced-motion` it never runs at all, and the command
+simply appears in the bar.
+
+**The furniture.** A line number gutter down the left of every printed block,
+a status rail on the right carrying live session facts (host, uptime, repo
+count, the accent in use, and what you have run), and a status strip along the
+bottom with the shell path, the run count and a clock. The rail shows from
+1280px up; below that the content takes the full width.
 
 Commands are routes, so every destination is still a shareable URL and the
 back button still means something. Nothing needs typing either: every command
@@ -121,8 +135,10 @@ src/
   lib/commands.js        command to route resolution: pure, no DOM, no React
   hooks/useTyped.js      the typewriter and the line by line stagger
   components/
-    Shell.jsx            chrome, the pinned command, the viewport, the input
-    Printout.jsx         Printout, Line, Row, View: output that prints
+    Shell.jsx            chrome, the pinned command, the flight, the input
+    StatusRail.jsx       the right hand rail and the session clock
+    AsciiMark.jsx        the boot banner and the rail badge, drawn in text
+    Printout.jsx         Printout, Line, Row, View: numbered output that prints
     Explorer.jsx         the file tree and preview pane behind `work`
     ArchFlow.jsx         the data path of a project, as placed elements
     primitives.jsx       Button, Chip, Rule

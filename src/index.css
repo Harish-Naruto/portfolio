@@ -250,6 +250,13 @@
     transform: translateY(0);
   }
 
+  /* The block cursor sitting in the input. The browser's own thin caret is
+     turned off with caret-transparent, and monospace means this block can be
+     placed at `draft.length` ch without measuring anything. */
+  .caret-block {
+    animation: caret-blink 1100ms steps(1) infinite;
+  }
+
   /* The block that trails typed text while it is still being written. */
   .type-caret {
     display: inline-block;
@@ -279,5 +286,6 @@
   .reveal { opacity: 1; transform: none; }
   .tagline-word { opacity: 1; }
   .printed { opacity: 1; transform: none; }
-  .type-caret { animation: none; }
+  .type-caret,
+  .caret-block { animation: none; }
 }
