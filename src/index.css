@@ -116,9 +116,12 @@
    duration is how long the line takes to cross it. Short bands snap, tall
    ones turn gradually underneath the line, and the colour looks carried
    rather than announced. */
+/* No transition-delay here any more. The delay is applied in Shell, which
+   writes each band's own --color-accent when the sweep reaches it; a delay
+   in both places would wait twice. What is left is the turn itself, run
+   between two values the band actually holds. */
 [data-accent-band] {
   transition: --color-accent var(--accent-dur, 160ms) linear;
-  transition-delay: var(--accent-delay, 0ms);
 }
 
 /* ===========================================================================

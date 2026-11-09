@@ -206,8 +206,43 @@ export default function Shell() {
     setError(null);
   }, [pathname]);
 
+  /* The accent, written to the root and then to each band on its own clock.
+     The bands used to be left to inherit it and transition the inherited
+     value, which does not work: a transition needs the element's own
+     computed value to change, and an inherited custom property arriving
+     from an ancestor did not reliably start one. The symptom was a band
+     stuck a whole theme behind, so `main` would still be showing azure
+     while the root had already moved to violet, and it only caught up on
+     the next press.
+
+     Giving every band its own declaration removes the ambiguity. Each one
+     is set at its --accent-delay, which is where the sweep line will be
+     when it reaches that band, and the short CSS transition then runs
+     between two values the element actually holds. */
   useEffect(() => {
-    document.documentElement.style.setProperty("--color-accent", ACCENTS[accent].hex);
+    const hex = ACCENTS[accent].hex;
+    /* The root first, so the sweep line and anything outside a band are
+       already the new colour while the page behind them is still turning. */
+    document.documentElement.style.setProperty("--color-accent", hex);
+
+    const reduced = prefersReducedMotion();
+    const timers = [];
+
+    document.querySelectorAll("[data-accent-band]").forEach((band) => {
+      const delay = reduced
+        ? 0
+        : parseFloat(band.style.getPropertyValue("--accent-delay")) || 0;
+
+      if (!delay) {
+        band.style.setProperty("--color-accent", hex);
+        return;
+      }
+      timers.push(
+        window.setTimeout(() => band.style.setProperty("--color-accent", hex), delay)
+      );
+    });
+
+    return () => timers.forEach(window.clearTimeout);
   }, [accent]);
 
   /* The guide no longer opens itself. A first time visitor used to meet a

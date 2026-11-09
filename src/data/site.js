@@ -172,6 +172,21 @@ export const experience = [
     org: "PTC",
     role: "Intern",
     period: "July 2026 to present",
+    /* Machine readable, so the timeline can work out how long this has
+       been running instead of carrying a number that goes stale. */
+    started: "2026-07",
+    unit: "ptc.service",
+    /* The bullets, as short as they go without becoming untrue. The
+       timeline prints these; the now page keeps the full sentences. A page
+       about shape should not also be the page about detail. */
+    tasks: [
+      "MCP test generation",
+      "context server isolation",
+      "one command onboarding",
+      "32+ E2E tests",
+      "Allure in GitLab CI",
+    ],
+    summary: "Making the team’s tests quicker to write and easier to trust.",
     bullets: [
       "Engineered a unified MCP setup for AI assisted test generation that drives both Claude and GitHub Copilot from one configuration. The team adopted it as its standard workflow for writing new tests.",
       "Isolated the MCP context server from the Playwright runner, so generating a test can never interfere with a live run.",
@@ -184,6 +199,10 @@ export const experience = [
     org: "Call of Code",
     role: "DSA Head · official coding club",
     period: "March 2025 to present",
+    started: "2025-03",
+    unit: "callofcode.service",
+    tasks: ["DSA sessions", "monthly contests", "club hackathons", "the club platform"],
+    summary: "Teaching the algorithms track, and running the software the club depends on.",
     bullets: [
       "Lead DSA sessions on algorithms, complexity analysis and optimisation, walking peer groups through the reasoning rather than the answer.",
       "Run monthly contests on HackerRank to drive participation and track how the community is actually progressing.",
