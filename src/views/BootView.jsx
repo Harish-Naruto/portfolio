@@ -3,9 +3,44 @@ import { ArrowRight } from "@phosphor-icons/react";
 import Seo from "../components/Seo";
 import { AsciiBanner } from "../components/AsciiMark";
 import { Printout, Line, Blank, View } from "../components/Printout";
-import { useTypewriter, useStagger } from "../hooks/useTyped";
-import { person, hero, stats, projects, education, seo } from "../data/site";
+import { useTypewriter, useStagger, useCounter } from "../hooks/useTyped";
+import { person, hero, stats, projects, education, current, seo, isUnset } from "../data/site";
 import { COMMANDS } from "../lib/commands";
+
+/* One figure in the row under the headline. The number rolls up to its real
+   value rather than arriving whole, which is the register the rest of the
+   screen is already in: the boot log counts, the headline types, nothing on
+   this page simply appears.
+
+   It is timed to finish inside the arrival the page already has, between the
+   headline typing itself and the command list staggering in, so it adds a
+   different way of showing the numbers rather than another thing to wait
+   for. Under reduced motion useCounter returns the final figure on the
+   first render. */
+function Stat({ stat, index }) {
+  const value = useCounter(stat.value, { duration: 820, delay: 260 + index * 70 });
+
+  return (
+    <div className="flex flex-col gap-25">
+      <dt className="caption-5 font-mono text-ink-dim">{stat.label}</dt>
+      <dd className="title-2 font-mono tabular-nums text-ink">
+        {stat.href ? (
+          <a
+            href={stat.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="transition duration-300 ease-base hover:text-accent"
+          >
+            {value}
+          </a>
+        ) : (
+          value
+        )}
+      </dd>
+      <p className="caption-5 text-ink-dim">{stat.note}</p>
+    </div>
+  );
+}
 
 /* ---------------------------------------------------------------------------
    BOOT  "/"
@@ -15,7 +50,16 @@ import { COMMANDS } from "../lib/commands";
    --------------------------------------------------------------------------- */
 export default function BootView() {
   const headline = hero.headingLines.join(" ");
-  const { shown, done } = useTypewriter(headline, { cps: 42, delay: 420 });
+  /* 52 rather than 42 characters a second. The headline is 54 characters
+     now, half again as long as the one this was tuned for, and at the old
+     rate it was still being typed after the command list underneath it had
+     finished arriving. The whole entry is one sequence, so the rate follows
+     the length rather than the other way round. */
+  const { shown, done } = useTypewriter(headline, { cps: 52, delay: 420 });
+
+  /* The headshot slot stays empty until a real file is behind it, so the
+     entry screen never renders a broken portrait. See person.photo. */
+  const hasPhoto = Boolean(person.photo) && !isUnset(person.photo);
   const litCommands = useStagger(COMMANDS.length, { step: 40, delay: 1500 });
 
   const jsonLd = {
@@ -48,6 +92,11 @@ export default function BootView() {
         <Printout start={2} step={90} delay={320} className="gap-0">
           <Line tone="good">{`[ ok ]  profile`}</Line>
           <Line tone="good">{`[ ok ]  work/      ${projects.length} projects`}</Line>
+          {/* The current role belongs in the boot log rather than buried in
+              the timeline. It is the first thing a stranger wants to know
+              and the only line here that goes stale, so it names its own
+              start date instead of saying "currently". */}
+          <Line tone="good">{`[ ok ]  now/       ${current.org}, ${current.title.split(" · ")[1] || current.title}, since ${current.since}`}</Line>
           <Line tone="good">{`[ ok ]  contact`}</Line>
         </Printout>
 
@@ -60,26 +109,53 @@ export default function BootView() {
 
         <p className="max-w-hero body-3 text-ink-muted">{hero.sub}</p>
 
+        {/* Who, and when. Above the stats because a recruiter decides whether
+            to keep reading on these two facts, and they were previously only
+            reachable through the FAQ. The portrait is omitted rather than
+            faked while person.photo holds its placeholder. */}
+        <div className="flex max-w-hero items-center gap-300 rounded-lg border border-line bg-surface px-300 py-200">
+          {hasPhoto ? (
+            <img
+              src={person.photo}
+              alt={`${person.name}, portrait`}
+              width={64}
+              height={64}
+              loading="lazy"
+              decoding="async"
+              className="h-[64px] w-[64px] shrink-0 rounded-lg object-cover"
+            />
+          ) : null}
+          <div className="flex min-w-0 flex-col gap-25">
+            <p className="m-0 title-2 text-ink">{person.name}</p>
+            <p className="m-0 body-6 text-ink-muted">{person.role}</p>
+            {/* The separators are decoration, and at 390px each one was
+                wrapping onto a line of its own between the facts. They are
+                dropped below sm, where the facts already stack. */}
+            <p className="m-0 flex flex-wrap items-center gap-x-100 gap-y-0 font-mono caption-4 text-ink-dim">
+              <span
+                className="mr-50 h-[7px] w-[7px] shrink-0 rounded-full bg-good"
+                aria-hidden="true"
+              />
+              <span className="text-good">{person.availabilityNow}</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <span className="basis-full sm:basis-auto">
+                {person.availabilityNext}
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <span className="basis-full sm:basis-auto">
+                {person.location}
+              </span>
+            </p>
+          </div>
+        </div>
+
         <dl className="grid max-w-hero grid-cols-2 gap-300 sm:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.key} className="flex flex-col gap-25">
-              <dt className="caption-5 font-mono text-ink-dim">{stat.label}</dt>
-              <dd className="title-2 font-mono text-ink">
-                {stat.href ? (
-                  <a
-                    href={stat.href}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="transition duration-300 ease-base hover:text-accent"
-                  >
-                    {stat.value}
-                  </a>
-                ) : (
-                  stat.value
-                )}
-              </dd>
-              <p className="caption-5 text-ink-dim">{stat.note}</p>
-            </div>
+          {stats.map((stat, i) => (
+            <Stat key={stat.key} stat={stat} index={i} />
           ))}
         </dl>
 
@@ -111,7 +187,7 @@ export default function BootView() {
                       size={13}
                       weight="bold"
                       aria-hidden="true"
-                      className="shrink-0 text-transparent transition duration-300 ease-base group-hover:text-accent"
+                      className="shrink-0 text-transparent transition duration-300 ease-base group-hover:translate-x-25 group-hover:text-accent"
                     />
                   </Link>
                 ) : (
@@ -129,7 +205,11 @@ export default function BootView() {
           </ul>
         </nav>
 
-        <Printout step={60} delay={2200}>
+        {/* Six, because the boot log above it ends at five. The banner, the
+            headline, the stats and the command list all sit outside the
+            numbered column and so do not advance it. Adding a line to that
+            log is the one edit that has to be mirrored here. */}
+        <Printout start={6} step={60} delay={2200}>
           <Blank />
           <Line tone="dim">Tab completes. Up and down walk your history.</Line>
         </Printout>

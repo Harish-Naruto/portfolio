@@ -21,14 +21,17 @@ export default function WorkView() {
     <>
       <Seo
         title="work"
-        description="Six public projects in Go, TypeScript and C++. A DAG workflow engine over gRPC, a Snowflake ID service, a mutex guarded game server, an event driven grievance pipeline, and CRDT collaborative editing."
+        description="Seven public projects in Go, TypeScript and C++. A DAG workflow engine over gRPC, a mutex guarded game server, a Snowflake ID service, evidence based placement matching, CRDT collaborative editing, and an event driven grievance pipeline."
         path="/work"
         jsonLd={jsonLd}
       />
       <View className="flex flex-col gap-300">
         <Printout>
+          {/* Ordered by how much systems work is in them rather than by
+              push date, and it says so: a reader who finds the first three
+              are all Go has been told why, not left to wonder. */}
           <Line tone="dim">
-            {`${projects.length} projects, newest first by last push. Click a file, or type `}
+            {`${projects.length} projects, ordered by how much systems work is in them. Click a file, or type `}
             <span className="text-ink">open 03</span>
             {" below."}
           </Line>

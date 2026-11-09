@@ -10,6 +10,7 @@ import { COMMANDS } from "../lib/commands";
    then lists what does resolve. */
 export default function NotFoundView() {
   const { pathname } = useLocation();
+  const routable = COMMANDS.filter((c) => c.path);
 
   return (
     <>
@@ -26,8 +27,8 @@ export default function NotFoundView() {
           <Line tone="dim">These do resolve:</Line>
         </Printout>
 
-        <Printout step={44} delay={260} className="max-w-hero gap-25">
-          {COMMANDS.filter((c) => c.path).map((command) => (
+        <Printout start={4} step={44} delay={260} className="max-w-hero gap-25">
+          {routable.map((command) => (
             <Link
               key={command.name}
               to={command.path}
@@ -39,13 +40,13 @@ export default function NotFoundView() {
                 size={13}
                 weight="bold"
                 aria-hidden="true"
-                className="shrink-0 text-transparent transition duration-300 ease-base group-hover:text-accent"
+                className="shrink-0 text-transparent transition duration-300 ease-base group-hover:translate-x-25 group-hover:text-accent"
               />
             </Link>
           ))}
         </Printout>
 
-        <Printout step={44} delay={600} className="max-w-hero gap-25">
+        <Printout start={4 + routable.length} step={44} delay={600} className="max-w-hero gap-25">
           {projects.map((project) => (
             <Link
               key={project.slug}
@@ -60,7 +61,7 @@ export default function NotFoundView() {
                 size={13}
                 weight="bold"
                 aria-hidden="true"
-                className="shrink-0 text-transparent transition duration-300 ease-base group-hover:text-accent"
+                className="shrink-0 text-transparent transition duration-300 ease-base group-hover:translate-x-25 group-hover:text-accent"
               />
             </Link>
           ))}

@@ -58,6 +58,8 @@ export default function StatusRail({ uptime, accentName, history }) {
   return (
     <aside
       aria-label="Session status"
+      data-accent-band
+      style={{ "--accent-delay": "200ms" }}
       /* No left border any more: the terminal beside it has an edge of its
          own, and the gap between them does the separating. */
       className="hidden w-[292px] shrink-0 flex-col gap-300 overflow-y-auto px-200 py-200 xl:flex"
@@ -114,9 +116,16 @@ export default function StatusRail({ uptime, accentName, history }) {
           <p className="m-0 font-mono caption-4 text-ink-dim">nothing yet</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-25 p-0">
+            {/* Keyed by how many commands had run when the entry arrived,
+                not by its position. The key then stays with the entry as it
+                slides down the list, so only the command just run mounts
+                fresh and only that one prints. Keying by index would remount
+                the lot and the whole list would animate every time. */}
             {recent.map((entry, i) => (
-              // eslint-disable-next-line react/no-array-index-key
-              <li key={`${entry}-${i}`} className="flex gap-75 font-mono caption-4">
+              <li
+                key={`${history.length - i}-${entry}`}
+                className="rail-entry flex gap-75 font-mono caption-4"
+              >
                 <span className="text-ink-dim" aria-hidden="true">
                   $
                 </span>

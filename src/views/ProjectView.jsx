@@ -69,14 +69,14 @@ export default function ProjectView() {
 
         <div className="flex flex-col gap-500 lg:flex-row lg:gap-700">
           <article className="flex min-w-0 max-w-prose flex-1 flex-col gap-500">
-            <Printout delay={220} className="gap-200">
+            <Printout start={5} delay={220} className="gap-200">
               <h2 className="m-0 heading-6 text-accent">
                 <span aria-hidden="true"># </span>The brief
               </h2>
               <p className="m-0 body-3 text-ink-muted">{project.problem}</p>
             </Printout>
 
-            <Printout delay={320} className="gap-100">
+            <Printout start={7} delay={320} className="gap-100">
               <h2 className="m-0 heading-6 text-accent">
                 <span aria-hidden="true"># </span>What I built
               </h2>
@@ -91,7 +91,8 @@ export default function ProjectView() {
               ))}
             </Printout>
 
-            <Printout delay={420} className="gap-300">
+
+            <Printout start={9 + project.bullets.length} delay={420} className="gap-300">
               <h2 className="m-0 heading-6 text-accent">
                 <span aria-hidden="true"># </span>Decisions
               </h2>
@@ -123,8 +124,16 @@ export default function ProjectView() {
             </div>
           </article>
 
-          <aside className="flex shrink-0 flex-col gap-300 lg:w-[280px]">
-            <ArchFlow steps={project.arch} label={`${project.name} data path`} />
+          <aside className="flex shrink-0 flex-col gap-300 lg:w-[360px]">
+            {/* Keyed so walking from one case study to the next runs the
+                walkthrough again. Projects tend to have the same number of
+                stages, so without it React reuses the component and the
+                next diagram arrives already finished. */}
+            <ArchFlow
+              key={project.slug}
+              arch={project.arch}
+              label="Data path"
+            />
 
             <dl className="m-0 flex flex-col gap-100">
               <div className="flex justify-between gap-200 font-mono body-6">
@@ -151,10 +160,15 @@ export default function ProjectView() {
           <nav aria-label="Other projects" className="grid gap-100 md:grid-cols-3">
             <Link
               to={`/projects/${previous.slug}`}
-              className="flex flex-col gap-50 rounded-xl border border-line bg-surface px-200 py-200 transition duration-300 ease-base hover:bg-surface-2"
+              className="group flex flex-col gap-50 rounded-xl border border-line bg-surface px-200 py-200 transition duration-300 ease-base hover:bg-surface-2"
             >
               <span className="flex items-center gap-50 font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">
-                <ArrowLeft size={12} weight="bold" aria-hidden="true" />
+                <ArrowLeft
+                  size={12}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="transition duration-300 ease-base group-hover:-translate-x-25 group-hover:text-accent"
+                />
                 open {previous.id}
               </span>
               <span className="title-3 text-ink">{previous.name}</span>
@@ -162,11 +176,16 @@ export default function ProjectView() {
 
             <Link
               to={`/projects/${next.slug}`}
-              className="flex flex-col gap-50 rounded-xl border border-line bg-surface px-200 py-200 transition duration-300 ease-base hover:bg-surface-2"
+              className="group flex flex-col gap-50 rounded-xl border border-line bg-surface px-200 py-200 transition duration-300 ease-base hover:bg-surface-2"
             >
               <span className="flex items-center gap-50 font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">
                 open {next.id}
-                <ArrowRight size={12} weight="bold" aria-hidden="true" />
+                <ArrowRight
+                  size={12}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="transition duration-300 ease-base group-hover:translate-x-25 group-hover:text-accent"
+                />
               </span>
               <span className="title-3 text-ink">{next.name}</span>
             </Link>

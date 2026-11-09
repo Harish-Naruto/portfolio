@@ -34,7 +34,7 @@ export default function FaqView() {
           </Line>
         </Printout>
 
-        <Printout step={50} delay={200} className="overflow-hidden rounded-xl border border-line bg-surface">
+        <Printout start={2} step={50} delay={200} className="overflow-hidden rounded-xl border border-line bg-surface">
           {answered.map((item, i) => (
             <details key={item.q} className="group">
               <summary

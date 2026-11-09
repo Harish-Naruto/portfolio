@@ -10,9 +10,37 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/* Which project to open is read from the data, not written out here. The
+   case study worth driving is the one with a captured demo on it, because
+   two of the checks below are about that image. Hard-coding its id meant
+   that reordering the project list pointed this at a different page. */
+const { projects, hero } = await import(
+  pathToFileURL(resolve(root, "src/data/site.js")).href
+);
+const DEMO = projects.find((p) => p.shot);
+const HEADLINE = hero.headingLines.join(" ");
+
+/* The shortest prefix that `complete()` can resolve to exactly one project,
+   found the same way the real matcher does it. Derived rather than written
+   down, because the project list gets reordered and edited far more often
+   than this script does, and a prefix that was unique last month quietly
+   stops being unique rather than failing loudly. */
+const UNIQUE_PREFIX = (() => {
+  for (const p of projects) {
+    for (let n = 1; n <= p.slug.length; n += 1) {
+      const prefix = p.slug.slice(0, n);
+      const hits = projects.filter(
+        (q) => q.id.startsWith(prefix) || q.slug.startsWith(prefix)
+      );
+      if (hits.length === 1) return { prefix, id: p.id };
+    }
+  }
+  return null;
+})();
 const OUT = resolve(root, "screenshots", "interaction");
 mkdirSync(OUT, { recursive: true });
 
@@ -145,11 +173,21 @@ const skipBoot = (page) =>
 
   /* The headline types itself in rather than arriving whole. */
   const early = await page.locator("h1").textContent();
-  await page.waitForTimeout(1600);
+  /* Waiting for the text rather than for a number of milliseconds. A fixed
+     pause encodes the length of whatever the headline happened to be when
+     it was written, so rewriting the headline made this fail for a reason
+     that had nothing to do with typing. */
+  await page
+    .waitForFunction(
+      (expected) => document.querySelector("h1")?.textContent.trim() === expected,
+      HEADLINE,
+      { timeout: 6000 }
+    )
+    .catch(() => {});
   const late = await page.locator("h1").textContent();
   check(
     "headline types in",
-    late.length > early.length && late.includes("under concurrent load"),
+    late.length > early.length && late.trim() === HEADLINE,
     `${early.trim().length} to ${late.trim().length} characters`
   );
   await page.screenshot({ path: resolve(OUT, "01-boot.png") });
@@ -211,11 +249,11 @@ const skipBoot = (page) =>
   await page.screenshot({ path: resolve(OUT, "03-timeline.png") });
 
   /* open <id> reaches the case study */
-  await runCommand("open 04");
-  await page.waitForURL("**/projects/space-striker");
+  await runCommand(`open ${DEMO.id}`);
+  await page.waitForURL(`**/projects/${DEMO.slug}`);
   await page.waitForTimeout(900);
-  check("open 04 reaches the case study", page.url().includes("space-striker"));
-  const shot = page.locator('img[src="/shots/space-striker.png"]').first();
+  check(`open ${DEMO.id} reaches the case study`, page.url().includes(DEMO.slug));
+  const shot = page.locator(`img[src="${DEMO.shot}"]`).first();
   check("the captured demo renders", await shot.isVisible());
   check("the captured demo loaded", await shot.evaluate((img) => img.naturalWidth > 0));
   await page.screenshot({ path: resolve(OUT, "04-case-study.png") });
@@ -225,15 +263,23 @@ const skipBoot = (page) =>
   await input.press("Tab");
   check("tab completes a command", (await input.inputValue()) === "timeline");
 
-  /* "0" alone matches every id, so use a prefix with exactly one match. */
-  await input.fill("open ur");
+  /* "0" alone matches every id, so use the derived prefix that matches one. */
+  await input.fill(`open ${UNIQUE_PREFIX.prefix}`);
   await input.press("Tab");
   const openCompletion = await input.inputValue();
-  check("tab completes a project id", openCompletion === "open 03", `got "${openCompletion}"`);
+  check(
+    "tab completes a project id",
+    openCompletion === `open ${UNIQUE_PREFIX.id}`,
+    `got "${openCompletion}" from "open ${UNIQUE_PREFIX.prefix}"`
+  );
 
   await input.fill("");
   await input.press("ArrowUp");
-  check("history recalls the last command", (await input.inputValue()) === "open 04");
+  check(
+    "history recalls the last command",
+    (await input.inputValue()) === `open ${DEMO.id}`,
+    `got "${await input.inputValue()}"`
+  );
   await input.fill("");
 
   const urlBefore = page.url();
@@ -267,10 +313,17 @@ const skipBoot = (page) =>
   await runCommand("work");
   await page.waitForURL("**/work");
   await page.waitForTimeout(600);
-  await page.locator('nav[aria-label="Project files"] button').nth(3).click();
+  /* Any row but the first, since the first is already the open one. The
+     name expected is read from the same list the tree is built from. */
+  const ROW = Math.min(3, projects.length - 1);
+  await page.locator('nav[aria-label="Project files"] button').nth(ROW).click();
   await page.waitForTimeout(300);
   const preview = await page.locator("#main article").first().textContent();
-  check("clicking the tree changes the preview", preview.includes("Space Striker"));
+  check(
+    "clicking the tree changes the preview",
+    preview.includes(projects[ROW].name),
+    `looked for "${projects[ROW].name}"`
+  );
 
   await page.locator("#explorer-filter").fill("uuid");
   await page.waitForTimeout(250);
@@ -314,6 +367,38 @@ const skipBoot = (page) =>
 
   const numbers = await page.$$eval("[data-line]", (els) => els.map((e) => e.dataset.line));
   check("output lines are numbered", numbers.length > 3 && numbers[0] === "1", `${numbers.length} numbered lines`);
+
+  /* ---- the gutter counts the view, not the block ----
+     A view splits its output across several Printouts, and each one has to
+     be told where the count is up to. Left alone they all restart at 1 and
+     the gutter reads 1,2,3,4 / 1,2 / 1,2,3,4,5, which looks like a fault in
+     the page. The numbers also drift on their own: `about` carried a
+     hardcoded start that collided the moment a language entered the GitHub
+     snapshot. So the sequence is measured on every route rather than
+     trusted. */
+  {
+    const routes = [
+      "/", "/help", "/about", "/now", "/stack", "/timeline", "/faq", "/contact",
+      "/resume", "/privacy", "/terms", "/does-not-resolve",
+      "/projects/distributed-workflow-engine",
+    ];
+    const broken = [];
+    for (const route of routes) {
+      await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
+      /* long enough for the last staggered block to have printed */
+      await page.waitForTimeout(2600);
+      const seq = await page.$$eval("[data-line]", (els) => els.map((e) => Number(e.dataset.line)));
+      const continuous = seq.every((n, i) => n === i + 1);
+      if (!continuous) broken.push(`${route} ${seq.join(",")}`);
+    }
+    check(
+      "the line gutter runs once down each view",
+      broken.length === 0,
+      broken.length ? broken.join(" · ") : `${routes.length} routes`
+    );
+  }
+
+  await page.goto(`${BASE}/about`, { waitUntil: "networkidle" });
 
   /* ---- the block cursor ---- */
   await input.click();

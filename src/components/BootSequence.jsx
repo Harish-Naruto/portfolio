@@ -77,9 +77,22 @@ export default function BootSequence({ onDone }) {
     onDoneRef.current = onDone;
   });
 
+  /* No `if (startedAt.current) return` guard here any more, and that matters.
+
+     StrictMode in development runs an effect, tears it down, and runs it
+     again. A ref survives that, so the guard made the second pass return
+     immediately, while the first pass's cleanup had already cancelled every
+     timer and removed the skip listeners. The result was a boot screen with
+     no log on it that never finished and could not be dismissed, on a first
+     visit, in development only.
+
+     The effect is already safe to run twice: its dependency list is empty so
+     a parent re-render cannot reach it, `onDone` is held in a ref, and the
+     cleanup cancels exactly the timers that run scheduled. So it simply runs
+     again, from the top. */
   useEffect(() => {
-    if (startedAt.current) return undefined;
     startedAt.current = performance.now();
+    setShown([]);
 
     const finish = () => {
       if (finished.current) return;

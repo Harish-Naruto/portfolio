@@ -8,105 +8,111 @@ $|$
 [[github.com/Harish-Naruto]{.underline}](https://github.com/Harish-Naruto)
 :::
 
-# Summary
-
--  Full-stack developer and competitive programmer with strong
-  foundations in **Data Structures, Algorithms, and Complexity
-  Analysis**. Currently pursuing a B.E. in Computer Engineering at
-  PVPIT, Pune. Passionate about designing scalable, fault-tolerant
-  **distributed systems** and multi-tiered architectures. Proficient in
-  **C++**, and Go. Active on competitive programming platforms ---
-  [**CodeChef**](https://www.codechef.com/users/mr_forgotten)
-  (**1450+**) and **LeetCode (1500+)** --- demonstrating abstract
-  thinking and adeptness at handling ambiguous technical problems.
-
 # Education
 
-- ---------------------------------------------------------------------------------- -----------------------------------
-    **Padmabhooshan Vasantdada Patil Institute of Technology**                                                 Pune, India
-    *B.E. in Computer Engineering **-- SGPA: 9.1/10.0** (Expected Graduation: 2027)*     *Aug. 2023 -- Expected Aug. 2027*
-    ---------------------------------------------------------------------------------- -----------------------------------
-
-# Technical Skills
-
--  **Languages:** C++, Go (Golang), TypeScript, JavaScript, SQL
-
--  **CS Fundamentals:** Object-Oriented Design, Data Structures &
-  Algorithms, Operating Systems, DBMS
-
--  **Backend & Systems:** Node.js, Express, REST APIs, WebSockets, gRPC,
-  **Distributed Multi-tiered Systems**
-
--  **Frontend:** React, Next.js, Tailwind CSS, Zustand, TanStack Query
-
--  **Databases & Cloud:** **Relational Databases** (PostgreSQL, MySQL),
-  Redis, MinIO (S3), Docker, Git, CI/CD
+- ------------------------------------------------------------ ------------------------------
+    **Padmabhooshan Vasantdada Patil Institute of Technology**                      Pune, India
+    *B.E. in Computer Engineering **-- SGPA: 9.1/10.0***           *Aug. 2023 -- Expected 2027*
+    ------------------------------------------------------------ ------------------------------
 
 # Experience
 
-- ---------------------------- -----------------------
-    **Coding Club - DSA Head**     March 2025 -- Present
-    *CALL OF CODE*               
-    ---------------------------- -----------------------
+- ---------------------------------------------- ----------------------
+    **PTC**                                          July 2026 -- Present
+    *Intern -- ProductView Web, Test Automation*   
+    ---------------------------------------------- ----------------------
 
-  -  Effectively articulated technical challenges and solutions to peer
-    groups, guiding them in understanding advanced algorithms,
-    complexity analysis, and optimization techniques.
+  -  Engineered a unified **MCP (Model Context Protocol)** setup for
+    AI-assisted test generation that works with both Claude and GitHub
+    Copilot from one configuration; **adopted by the entire team** as
+    its standard workflow for writing new tests.
 
-  -  Collaborated in an agile-like environment with peers to organize
-    hackathons, demonstrating a passion for building high-quality
-    software and planning scalable solutions.
+  -  Isolated the MCP context server from the **Playwright** test runner
+    so AI test generation never interferes with live runs; automated
+    onboarding with a one-command **Bash** script that sets up the full
+    environment from scratch.
 
-  -  Organized monthly coding contests on HackerRank to encourage
-    participation, abstract thinking, and track community progress.
+  -  Authored **32+ end-to-end tests** across 2 new features and
+    refactored existing test scripts.
+
+  -  Integrated an **Allure** reporting stage into the **GitLab CI/CD**
+    pipeline, giving the team visual test reports for every pipeline
+    run.
+
+- ------------------------------------------------- -----------------------
+    **Call of Code -- Official Coding Club, PVPIT**     March 2025 -- Present
+    *DSA Head*                                        
+    ------------------------------------------------- -----------------------
+
+  -  Lead DSA sessions on algorithms and complexity analysis, run
+    monthly HackerRank contests, and co-organize club hackathons.
 
 # Projects
 
 - ------------------------------------------------------------------ -----------------------------------------------------------------
-    **Space Striker** $|$ *Go, WebSockets, Mutex, React, TypeScript*     [GitHub](https://github.com/Harish-Naruto/Space-Striker-Server)
+    **Space Striker** $|$ *Go, WebSockets, Redis, React, TypeScript*     [GitHub](https://github.com/Harish-Naruto/Space-Striker-Server)
     ------------------------------------------------------------------ -----------------------------------------------------------------
 
-  -  Architected a high-performance, real-time multiplayer strategy game
-    backend using **Go (Golang)** to handle concurrent game states in a
-    large-scale environment.
+  -  Developed the **Go** backend for a real-time multiplayer strategy
+    game, managing concurrent game sessions and real-time player updates
+    over **WebSockets**.
 
-  -  Utilized **Mutex locks** and goroutines to ensure thread-safe state
-    management and prevent race conditions during simultaneous player
-    actions.
+  -  Protected shared game state with **goroutines** and **mutex locks**
+    under simultaneous player actions, and expired idle sessions
+    automatically via **Redis** TTL keys.
 
-  -  Applied strict **Object-Oriented Design** principles to build
-    modular game entities, ensuring the system is highly scalable,
-    fault-tolerant, and easy to manage.
+- ------------------------------------------------------------------ -----------------------------------------------------------
+    **Snowflake ID Generator** $|$ *Go, gRPC, Protocol Buffers, buf*     [GitHub](https://github.com/Harish-Naruto/UUID_Generator)
+    ------------------------------------------------------------------ -----------------------------------------------------------
 
-  -  Implemented a robust session timeout system using **Redis**,
-    leveraging TTL-based keys to automatically clean up inactive game
-    states.
+  -  Implemented a **gRPC** ID-generation service in **Go** using the
+    Snowflake scheme (timestamp $|$ worker ID $|$ sequence), with a
+    lock-protected sequence counter that blocks until the next
+    millisecond on exhaustion.
 
-- -------------------------------------------------------------------------------- ---------------------------------------------------------
-    **GrievanceHub** $|$ *Next.js, Node.js, Redis, BullMQ, PostgreSQL, Gemini API*     [GitHub](https://github.com/Harish-Naruto/GrievanceHub)
-    -------------------------------------------------------------------------------- ---------------------------------------------------------
+  -  Verified ID uniqueness under concurrent load with goroutine-based
+    tests; managed Protobuf contracts and code generation with **buf**.
 
-  -  Created solutions to run predictions on distributed systems using
-    **Google Gemini** to perform multilingual translation, semantic
-    categorization, and entity extraction at incredible speed.
+- ----------------------------------------------------------------------------- ---------------------------------------------------------
+    **PlacementHub** $|$ *Bun, Express, PostgreSQL, Prisma, Gemini API, Docker*     [GitHub](https://github.com/Harish-Naruto/PlacementHub)
+    ----------------------------------------------------------------------------- ---------------------------------------------------------
 
-  -  Designed an **event-driven processing pipeline** using Redis and
-    BullMQ to asynchronously analyze, score, and route grievances with
-    severity-based prioritization.
+  -  Architected the full backend for a campus placement platform that
+    matches students to openings on **verified** skills; **hackathon
+    finalist** (built in 24 hours).
 
-  -  Built role-based dashboards utilizing **relational databases
-    (PostgreSQL)** with real-time status updates and explainable AI
-    insights for transparent resolution tracking.
+  -  Developed the **skill-verification pipeline**, which checks
+    students' claimed skills against evidence from their repositories
+    via the **GitHub REST API**, and the **scoring workflow** that ranks
+    student--job fit using **Gemini**-parsed resumes and job
+    descriptions.
 
-- ------------------------------------------------------------------------- --------------------------------------------------------
-    **CodeCollab** $|$ *TypeScript, Node.js, Yjs, Redis, Docker, WebSocket*     [GitHub](https://github.com/Harish-Naruto/code-collab)
-    ------------------------------------------------------------------------- --------------------------------------------------------
+  -  Secured the API with JWT + refresh sessions, Argon2 hashing, and
+    role-based access; containerized with **Docker Compose**.
 
-  -  Developed a tool to enhance developer collaboration, serving
-    concurrent users with **CRDTs (Yjs)** for conflict-free text
-    synchronization.
+- -------------------------------------------------------------------------------------------------------- -------------------------------------------
+    **Call of Code Platform** $|$ *TypeScript, Bun, Express, Prisma, PostgreSQL, Supabase, GitHub Actions*     [GitHub](https://github.com/call-0f-code)
+    -------------------------------------------------------------------------------------------------------- -------------------------------------------
 
-  -  Built **distributed storage** and inter-service communication
-    within a multi-tiered architecture using **Redis Pub/Sub** and
-    **MinIO** (S3-compatible), decoupling the chat service from the core
-    editing engine.
+  -  Shipped the club's full platform (public site, admin dashboard,
+    shared REST API), **used by all members**.
+
+  -  Designed a layered API on **PostgreSQL** via **Prisma**, with
+    **GitHub Actions** CI running the test suite on every pull request
+    to main.
+
+# Skills & Achievements
+
+-  **Languages:** Go, TypeScript, JavaScript, C++, SQL, Bash
+
+-  **Backend & Frontend:** Node.js, Bun, Express, REST APIs, gRPC,
+  Protobuf, WebSockets, Prisma, React
+
+-  **Data & Infra:** PostgreSQL, Redis, Supabase, Docker, GitHub
+  Actions, GitLab CI/CD
+
+-  **Testing & AI Tooling:** Playwright, Allure, MCP, Gemini API
+
+-  **Achievements:**
+  [[CodeChef]{.underline}](https://www.codechef.com/users/mr_forgotten)
+  2$\star$ (Max rating: 1516)

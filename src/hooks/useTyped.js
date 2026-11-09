@@ -99,6 +99,64 @@ export function useStagger(count, { step = 34, delay = 90, cap = 24 } = {}) {
   return lit;
 }
 
+/* ---------------------------------------------------------------------------
+   COUNTER
+   Rolls the number inside a string up to its real value. Takes the whole
+   label rather than a number, so "1450+" keeps its plus and "9.1" keeps its
+   decimal place without the caller taking the string apart.
+
+   Like the typewriter above, this is content substitution and not a
+   transition on a layout property, so it stays inside B7. The easing is the
+   curve from the base token written out as a function, so the count
+   decelerates into place the way everything else on the page does.
+
+   Returns the finished string immediately under reduced motion.
+   --------------------------------------------------------------------------- */
+export function useCounter(text, { duration = 900, delay = 0 } = {}) {
+  const full = String(text ?? "");
+  const match = full.match(/\d+(?:\.\d+)?/);
+  const token = match ? match[0] : null;
+  const target = token === null ? null : Number(token);
+  const places = token && token.includes(".") ? token.split(".")[1].length : 0;
+
+  const [value, setValue] = useState(() =>
+    target === null || prefersReducedMotion() ? target : 0
+  );
+
+  useEffect(() => {
+    if (target === null) return undefined;
+    if (prefersReducedMotion()) {
+      setValue(target);
+      return undefined;
+    }
+
+    let frame = 0;
+    let timer = 0;
+    setValue(0);
+
+    const started = () => {
+      const began = performance.now();
+      const tick = (now) => {
+        const t = Math.min((now - began) / duration, 1);
+        /* ease out quint, the shape of cubic-bezier(0.22, 1, 0.36, 1) */
+        setValue(target * (1 - (1 - t) ** 5));
+        if (t < 1) frame = requestAnimationFrame(tick);
+        else setValue(target);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    timer = window.setTimeout(started, delay);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [target, duration, delay]);
+
+  if (target === null || value === null) return full;
+  return full.replace(token, value.toFixed(places));
+}
+
 /* Convenience wrapper: the props a staggered child needs. */
 export function stagger(index, lit) {
   return {

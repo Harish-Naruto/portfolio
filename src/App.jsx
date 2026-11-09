@@ -3,6 +3,7 @@ import Shell from "./components/Shell";
 import BootView from "./views/BootView";
 import HelpView from "./views/HelpView";
 import AboutView from "./views/AboutView";
+import NowView from "./views/NowView";
 import WorkView from "./views/WorkView";
 import ProjectView from "./views/ProjectView";
 import StackView from "./views/StackView";
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/" element={<BootView />} />
           <Route path="/help" element={<HelpView />} />
           <Route path="/about" element={<AboutView />} />
+          <Route path="/now" element={<NowView />} />
           <Route path="/work" element={<WorkView />} />
           <Route path="/projects/:slug" element={<ProjectView />} />
           <Route path="/stack" element={<StackView />} />

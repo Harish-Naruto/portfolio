@@ -16,42 +16,44 @@ export default function ResumeView() {
         noindex={unset}
       />
       <View className="flex flex-col gap-400">
-        <Printout className="gap-0">
-          {unset ? (
-            <>
-              <Line tone="bad">resume: no PDF published yet</Line>
-              <Blank />
-              <Line tone="dim">Everything that would be on it is already here.</Line>
-              <Line tone="dim">
-                {"Try "}
-                <Link to="/about" className="text-accent underline decoration-line-strong underline-offset-4">
-                  about
-                </Link>
-                {", "}
-                <Link to="/work" className="text-accent underline decoration-line-strong underline-offset-4">
-                  work
-                </Link>
-                {", "}
-                <Link to="/stack" className="text-accent underline decoration-line-strong underline-offset-4">
-                  stack
-                </Link>
-                {" and "}
-                <Link to="/timeline" className="text-accent underline decoration-line-strong underline-offset-4">
-                  timeline
-                </Link>
-                .
-              </Line>
-            </>
-          ) : (
-            <>
-              <Line tone="head">{`${person.name} — CV · PDF`}</Line>
-              <Blank />
-              <Line tone="dim">The same ground as about, work, stack and timeline.</Line>
-            </>
-          )}
-        </Printout>
+        {/* Each branch is its own Printout rather than a fragment inside a
+            shared one. Children.toArray does not look through a fragment,
+            so the four lines counted as one child: they arrived together
+            instead of printing, and the gutter numbered the block 1. */}
+        {unset ? (
+          <Printout className="gap-0">
+            <Line tone="bad">resume: no PDF published yet</Line>
+            <Blank />
+            <Line tone="dim">Everything that would be on it is already here.</Line>
+            <Line tone="dim">
+              {"Try "}
+              <Link to="/about" className="text-accent underline decoration-line-strong underline-offset-4">
+                about
+              </Link>
+              {", "}
+              <Link to="/work" className="text-accent underline decoration-line-strong underline-offset-4">
+                work
+              </Link>
+              {", "}
+              <Link to="/stack" className="text-accent underline decoration-line-strong underline-offset-4">
+                stack
+              </Link>
+              {" and "}
+              <Link to="/timeline" className="text-accent underline decoration-line-strong underline-offset-4">
+                timeline
+              </Link>
+              .
+            </Line>
+          </Printout>
+        ) : (
+          <Printout className="gap-0">
+            <Line tone="head">{`${person.name} — CV · PDF`}</Line>
+            <Blank />
+            <Line tone="dim">The same ground as about, work, stack and timeline.</Line>
+          </Printout>
+        )}
 
-        <Printout delay={300} className="flex-row gap-100">
+        <Printout start={unset ? 5 : 4} delay={300} className="flex-row gap-100">
           {unset ? (
             <Button href={`mailto:${person.email}`}>Ask for a copy by email</Button>
           ) : (

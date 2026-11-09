@@ -13,7 +13,8 @@ import { projects, person, isUnset } from "../data/site";
 export const COMMANDS = [
   { name: "help", usage: "help", blurb: "list every command", path: "/help" },
   { name: "about", usage: "about", blurb: "who I am, in six lines", path: "/about" },
-  { name: "work", usage: "work", blurb: "every project, newest first", path: "/work" },
+  { name: "now", usage: "now", blurb: "the internship, and what I am reading", path: "/now" },
+  { name: "work", usage: "work", blurb: "seven projects, systems work first", path: "/work" },
   { name: "open", usage: "open <id>", blurb: "read one project in full", path: null },
   { name: "stack", usage: "stack", blurb: "languages, tools, things I reach for", path: "/stack" },
   { name: "timeline", usage: "timeline", blurb: "study and club work", path: "/timeline" },
@@ -32,6 +33,7 @@ export const COMMAND_NAMES = COMMANDS.map((c) => c.name);
 export const SUGGESTED = [
   "help",
   "about",
+  "now",
   "work",
   "open 01",
   "stack",
@@ -56,6 +58,13 @@ const ALIASES = {
   cv: "resume",
   experience: "timeline",
   education: "timeline",
+  /* `now` is the page someone reaches for under several names, and all of
+     them are things a person would actually type. */
+  current: "now",
+  today: "now",
+  learning: "now",
+  internship: "now",
+  ptc: "now",
   email: "contact",
   reach: "contact",
   man: "help",
@@ -106,7 +115,6 @@ export function resolveCommand(input) {
   if (ALIASES[name]) name = ALIASES[name];
 
   if (name === "theme") return { kind: "action", action: "theme", command: "theme" };
-  if (name === "crt") return { kind: "action", action: "crt", command: "crt" };
   if (name === "guide") return { kind: "action", action: "guide", command: "guide" };
 
   if (name === "open" || name === "cat") {
@@ -159,6 +167,30 @@ export function commandForPath(pathname) {
   const match = COMMANDS.find((c) => c.path === pathname);
   if (match) return match.name;
   return `cat ${pathname}`;
+}
+
+/* What a screen reader is told once a command has landed.
+
+   The whole interface is one region that swaps its contents, so nothing in
+   the page moves focus and nothing announces itself. Sighted visitors watch
+   the result print; everyone else got silence. This is the sentence the
+   shell reads out instead: the command, then what it produced. */
+export function announceForPath(pathname) {
+  if (pathname === "/") return "Entry screen. Type a command, then press Enter.";
+
+  const projectMatch = pathname.match(/^\/projects\/([^/]+)$/);
+  if (projectMatch) {
+    const hit = projects.find((p) => p.slug === projectMatch[1]);
+    return hit ? `open ${hit.id}. ${hit.name}, case study.` : "Project not found.";
+  }
+
+  if (pathname === "/privacy") return "privacy. The privacy notice.";
+  if (pathname === "/terms") return "terms. The terms of use.";
+
+  const match = COMMANDS.find((c) => c.path === pathname);
+  if (match) return `${match.name}. ${match.blurb}.`;
+
+  return `${pathname} does not resolve. Type help for the commands that do.`;
 }
 
 /* Tab completion. Returns the completed draft, or null when ambiguous. */

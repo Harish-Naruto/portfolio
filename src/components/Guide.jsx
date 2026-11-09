@@ -40,7 +40,7 @@ const PANELS = [
   [
     "* Not a typist? Every command is a button along the bottom.",
     "* theme changes the accent colour.",
-    "* Type ? or press the ? key below to read this again.",
+    "* Type ? or guide to read this again.",
   ],
 ];
 

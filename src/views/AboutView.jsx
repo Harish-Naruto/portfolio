@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Seo from "../components/Seo";
 import { Printout, Line, Blank, View } from "../components/Printout";
 import { useStagger } from "../hooks/useTyped";
-import { person, education, experience, tagline, method, stats } from "../data/site";
+import { person, education, experience, current, tagline, method, stats } from "../data/site";
 import github from "../data/github.json";
 
 /* Months between the start of the degree and now, as a terminal uptime. */
@@ -88,8 +88,13 @@ export default function AboutView() {
                 <Spec label="Terminal">{person.host}</Spec>
                 <Spec label="CPU">{person.role}</Spec>
                 <Spec label="Memory">{education.grade}</Spec>
-                <Spec label="Rated">{`CodeChef ${stats[0].value} · LeetCode ${stats[1].value}`}</Spec>
-                <Spec label="Role">{`${experience[0].role}, ${experience[0].org}`}</Spec>
+                {/* Read from stats rather than written out again, so the
+                    rating has one place to change when it moves. */}
+                <Spec label="Rated">
+                  {`CodeChef ${stats[0].value} · ${stats[0].note.split(" · ")[0]} · LeetCode @${person.leetcodeUser}`}
+                </Spec>
+                <Spec label="Role">{`${current.org} · ${current.title.split(" · ")[1] || current.title}, since ${current.since}`}</Spec>
+                <Spec label="Also">{`${experience[1].role.split(" · ")[0]}, ${experience[1].org}`}</Spec>
               </dl>
 
               <div className="mt-100 flex gap-25" aria-hidden="true">
@@ -162,9 +167,17 @@ export default function AboutView() {
           </ol>
         </div>
 
-        <Printout start={9} delay={400}>
+        {/* Derived, not counted by hand. The block above prints a heading,
+            one row per language and two closing lines, so a language
+            appearing or leaving the GitHub snapshot used to collide this
+            number with the one before it. */}
+        <Printout start={5 + github.languages.length} delay={400}>
           <Line tone="dim">
             {"Next: "}
+            <Link to="/now" className="text-accent underline decoration-line-strong underline-offset-4">
+              now
+            </Link>
+            {" for what I am doing this month, "}
             <Link to="/work" className="text-accent underline decoration-line-strong underline-offset-4">
               work
             </Link>

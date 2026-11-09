@@ -2,11 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowElbowDownLeft, GithubLogo } from "@phosphor-icons/react";
 import { person, projects } from "../data/site";
-import { commandForPath, complete, resolveCommand, SUGGESTED } from "../lib/commands";
+import {
+  announceForPath,
+  commandForPath,
+  complete,
+  resolveCommand,
+  SUGGESTED,
+} from "../lib/commands";
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
 import BootSequence, { shouldBoot } from "./BootSequence";
-import Guide, { shouldGuide } from "./Guide";
+import Guide from "./Guide";
 
 /* Shown in the status strip. The terminal teaches its own keyboard rather
    than putting a legend on a drawn machine around it. */
@@ -59,6 +65,68 @@ function useWallClock() {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
+/* ---- how much of the result is still below the fold ----
+   The page itself never scrolls, so the browser's own scrollbar never
+   appears and the only hint that a result runs past the window is a thin
+   bar inside the terminal, in the one colour B4 leaves for it. On the entry
+   screen that hides the command list, and on a case study it hides most of
+   the writing. A shell solves this in its status line rather than by
+   drawing on the text, so this does too: `less` and `vi` both park the
+   position at the end of the bar, and that is what goes here.
+
+   B7 forbids hanging work off an unthrottled scroll listener, so the
+   reading is taken once per frame. A ResizeObserver covers the case where
+   the result itself changes height under a pane that has not moved. */
+function useScrollPosition(ref, deps) {
+  const [position, setPosition] = useState(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+
+    let frame = 0;
+
+    const measure = () => {
+      frame = 0;
+      const hidden = el.scrollHeight - el.clientHeight;
+      if (hidden <= 4) {
+        setPosition(null);
+        return;
+      }
+      if (el.scrollTop <= 4) {
+        setPosition("more ↓");
+        return;
+      }
+      if (el.scrollTop >= hidden - 4) {
+        setPosition("end");
+        return;
+      }
+      setPosition(`${Math.round((el.scrollTop / hidden) * 100)}%`);
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(measure);
+    };
+
+    measure();
+    el.addEventListener("scroll", onScroll, { passive: true });
+
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  return position;
+}
+
 /* ---------------------------------------------------------------------------
    THE SHELL
    One screen. Run a command and it lifts out of the input, flies to the bar
@@ -89,6 +157,19 @@ export default function Shell() {
 
   const uptime = useSessionClock().label;
   const clock = useWallClock();
+  const scrollPosition = useScrollPosition(viewportRef, [pathname]);
+
+  /* ---- the screen repainting between results ----
+     Counted rather than flagged, because the first visit is an arrival and
+     not a result: landing on a page should not look like a command was run
+     on your behalf. Every route change after that gets the repaint, whether
+     it came from the input, a chip or a link in the output. */
+  const routeCount = useRef(0);
+  const [repaint, setRepaint] = useState(0);
+  useEffect(() => {
+    routeCount.current += 1;
+    if (routeCount.current > 1) setRepaint((n) => n + 1);
+  }, [pathname]);
 
   const command = commandForPath(pathname);
   const { shown, done } = useTypewriter(command, { cps: 68, delay: barDelay });
@@ -104,13 +185,12 @@ export default function Shell() {
     document.documentElement.style.setProperty("--color-accent", ACCENTS[accent].hex);
   }, [accent]);
 
-  /* The guide follows the boot, so arrival is one sequence rather than two
-     interruptions. When there is no boot to follow, a deep link or a repeat
-     visit, it simply opens on its own. Once read, it never opens unasked. */
-  useEffect(() => {
-    if (booting) return;
-    if (shouldGuide()) setGuideOpen(true);
-  }, [booting]);
+  /* The guide no longer opens itself. A first time visitor used to meet a
+     four panel modal over a dimmed page before seeing any of the work, and
+     the interface it was explaining is already on screen: every command is
+     a labelled button along the bottom, and the entry screen lists them all
+     with a line of prose each. The tour is now opt in, through the `guide`
+     button, the `guide` command, or `?`. */
 
   /* ---- the flight ----
      Measure where the text is now and where it is going, then move it with
@@ -212,9 +292,17 @@ export default function Shell() {
           data-shell="true"
           className="flex h-[100dvh] flex-col overflow-hidden bg-canvas"
         >
-      {/* ---------- window chrome ---------- */}
-      <header className="shrink-0 border-b border-line bg-surface">
-        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
+      {/* ---------- window chrome ----------
+          Each band below carries its own --accent-delay. `theme` writes one
+          variable on the root, and because it is a registered colour the
+          bands interpolate it on their own schedule, so the new accent
+          travels down the screen in reading order instead of the whole page
+          flipping in a single frame. */}
+      <header data-accent-band style={{ "--accent-delay": "0ms" }} className="shrink-0 border-b border-line bg-surface">
+        {/* The row sets no padding of its own. Each control carries it
+            instead, so the thing you tap is the whole height of the bar
+            rather than the 16px of glyph inside it. */}
+        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 md:px-300`}>
           <span className="flex gap-50" aria-hidden="true">
             <span className="size-[10px] rounded-full bg-line-strong" />
             <span className="size-[10px] rounded-full bg-line-strong" />
@@ -223,7 +311,7 @@ export default function Shell() {
 
           <Link
             to="/"
-            className="font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
+            className="py-100 font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
           >
             <span aria-hidden="true" className="text-accent">
               ~/
@@ -231,16 +319,16 @@ export default function Shell() {
             harish
           </Link>
 
-          <span className="ml-auto flex items-center gap-200">
+          <span className="ml-auto flex items-center gap-100">
             <Link
               to="/privacy"
-              className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
+              className="hidden px-75 py-100 font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline-block"
             >
               privacy
             </Link>
             <Link
               to="/terms"
-              className="hidden font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline"
+              className="hidden px-75 py-100 font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline-block"
             >
               terms
             </Link>
@@ -249,7 +337,7 @@ export default function Shell() {
               target="_blank"
               rel="noreferrer noopener"
               aria-label="Harish Narote on GitHub, opens in a new tab"
-              className="text-ink-dim transition duration-300 ease-base hover:text-accent"
+              className="flex items-center px-75 py-100 text-ink-dim transition duration-300 ease-base hover:text-accent"
             >
               <GithubLogo size={16} weight="fill" aria-hidden="true" />
             </a>
@@ -266,7 +354,12 @@ export default function Shell() {
           data-terminal="true"
           className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
         >
-          <div id="command-bar" className="shrink-0 border-b border-line bg-surface">
+          <div
+            id="command-bar"
+            data-accent-band
+            style={{ "--accent-delay": "80ms" }}
+            className="shrink-0 border-b border-line bg-surface"
+          >
             <p className="flex flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
               <Prompt />
               <span ref={commandTextRef} className="inline-block min-h-[20px] text-ink">
@@ -276,20 +369,41 @@ export default function Shell() {
             </p>
           </div>
 
-          <main
-            id="main"
-            ref={viewportRef}
-            className="term-scroll min-h-0 flex-1 overflow-y-auto bg-canvas"
+          {/* The repaint covers the result and nothing else. The command
+              pinned above it has to stay readable while the pane below is
+              being redrawn, which is the whole point of pinning it. */}
+          <div
+            data-accent-band
+            style={{ "--accent-delay": "160ms" }}
+            className="relative flex min-h-0 flex-1 flex-col"
           >
-            <Outlet />
-          </main>
+            <main
+              id="main"
+              ref={viewportRef}
+              className="term-scroll min-h-0 flex-1 overflow-y-auto bg-canvas"
+            >
+              <Outlet />
+            </main>
+
+            {repaint > 0 ? (
+              <span key={repaint} aria-hidden="true" data-wipe="true" className="screen-wipe" />
+            ) : null}
+          </div>
+
+          {/* Nothing here moves focus when a command lands, because the
+              input has to keep it for the next one. Without this the
+              result prints in silence for anyone not watching it. Kept out
+              of the error's own role="status" so the two never collide. */}
+          <p aria-live="polite" className="sr-only">
+            {booting ? "" : announceForPath(pathname)}
+          </p>
         </div>
 
         <StatusRail uptime={uptime} accentName={ACCENTS[accent].name} history={history} />
       </div>
 
       {/* ---------- the input ---------- */}
-      <div className="shrink-0 border-t border-line bg-surface">
+      <div data-accent-band style={{ "--accent-delay": "240ms" }} className="shrink-0 border-t border-line bg-surface">
         {error?.message ? (
           <p
             role="status"
@@ -361,8 +475,12 @@ export default function Shell() {
                 inputRef.current?.focus();
               }}
               className={
-                "shrink-0 rounded-full border border-line bg-canvas px-100 py-50 " +
-                "button-xsm font-mono text-ink-muted " +
+                /* On a phone this rail is the navigation, because nobody
+                   types `timeline` on a touch keyboard. At 26px tall it
+                   was a link pretending to be a button. Full size below
+                   md, unchanged on a pointer. */
+                "flex min-h-[44px] shrink-0 items-center rounded-full border border-line " +
+                "bg-canvas px-200 button-xsm font-mono text-ink-muted md:min-h-0 md:px-100 md:py-50 " +
                 "transition duration-300 ease-base hover:border-line-strong hover:text-ink " +
                 "active:scale-[0.98] active:duration-200"
               }
@@ -374,13 +492,24 @@ export default function Shell() {
       </div>
 
       {/* ---------- status strip ---------- */}
-      <div id="status-strip" className="shrink-0 border-t border-line-soft bg-surface-2">
+      <div
+        id="status-strip"
+        data-accent-band
+        style={{ "--accent-delay": "320ms" }}
+        className="shrink-0 border-t border-line-soft bg-surface-2"
+      >
         <div
           className={`${SHELL_WIDTH} flex items-center gap-300 px-200 py-50 font-mono caption-5 md:px-300`}
         >
           <span className="text-accent">{pathLabel(pathname)}</span>
           <span className="hidden text-ink-dim lg:inline">{KEY_HINTS}</span>
           <span className="ml-auto flex items-center gap-200 text-ink-dim">
+            {/* Only present while there is something to say. An indicator
+                that reads "end" against a result that fits the window is
+                furniture, and the strip has no room for furniture. */}
+            {scrollPosition ? (
+              <span className="whitespace-pre text-accent">{scrollPosition}</span>
+            ) : null}
             <span>{history.length} run</span>
             <span>{clock}</span>
           </span>

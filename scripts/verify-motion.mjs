@@ -8,6 +8,15 @@
    --------------------------------------------------------------------------- */
 
 import { chromium } from "playwright";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+/* The expected copy is read from the data rather than written out here.
+   Hard-coding a phrase from the headline meant that rewriting the headline
+   broke a motion check, which is a false alarm about the wrong thing. */
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const { hero } = await import(pathToFileURL(resolve(root, "src/data/site.js")).href);
+const HEADLINE = hero.headingLines.join(" ");
 
 const BASE = process.argv[2] || "http://localhost:4173";
 const results = [];
@@ -33,7 +42,10 @@ const INTRO_DONE = () => {
 
   const total = await page.$$eval("[data-lit]", (els) => els.length);
   const samples = [];
-  for (let i = 0; i < 10; i += 1) {
+  /* The tagline waits 1100ms and then lights a word every 90ms, so nineteen
+     words need about 2.8 seconds. Ten samples covered 2.3 of them and
+     reported the last two words as never arriving. */
+  for (let i = 0; i < 16; i += 1) {
     samples.push(
       await page.$$eval("[data-lit]", (els) => els.filter((e) => e.dataset.lit === "true").length)
     );
@@ -179,7 +191,7 @@ const INTRO_DONE = () => {
   const headline = (await page.locator("h1").textContent()).trim();
   check(
     "B7 reduced motion shows the headline whole",
-    headline.includes("under concurrent load"),
+    headline === HEADLINE,
     headline
   );
 
@@ -196,7 +208,133 @@ const INTRO_DONE = () => {
     (await page.locator("#command-bar").textContent()).includes("work")
   );
 
+  /* The diagram, the repaint and the tree cursor all resolve to their
+     finished state rather than being left mid sequence. */
+  await page.goto(`${BASE}/projects/distributed-workflow-engine`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(200);
+  const stillStages = await page.$$eval(".arch-node", (els) =>
+    els.map((e) => ({
+      opacity: Number(getComputedStyle(e).opacity),
+      transform: getComputedStyle(e).transform,
+    }))
+  );
+  check(
+    "B7 reduced motion shows the pipeline whole",
+    stillStages.length > 0 &&
+      stillStages.every((s) => s.opacity === 1 && s.transform === "none"),
+    `${stillStages.length} nodes`
+  );
+
+  /* The pulse is the only thing in the diagram that travels, so under
+     reduced motion it must not be drawn at all rather than merely sped up. */
+  const travelling = await page.$$eval(".arch-comet", (els) =>
+    els.filter((e) => getComputedStyle(e).display !== "none").length
+  );
+  check("B7 reduced motion draws no travelling pulse", travelling === 0, `${travelling} visible`);
+
   await context.close();
+}
+
+/* ---------- the pipeline runs, the screen repaints, the cursor travels ----
+   None of this shows up in a screenshot: a still frame of the diagram looks
+   the same whether the stages arrived in order or all at once. Each one is
+   sampled while it is happening instead.
+   -------------------------------------------------------------------------- */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(INTRO_DONE);
+  await page.goto(`${BASE}/projects/space-striker`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1800);
+
+  /* Driven from the input, because that is how someone reaches the next case
+     study, and because an in page move is the only way to catch the mount. */
+  const run = (text) =>
+    page.evaluate((command) => {
+      const input = document.querySelector("#shell-input");
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value"
+      ).set;
+      setter.call(input, command);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }, text);
+
+  await run("open 01");
+  const timeline = await page.evaluate(async () => {
+    const out = [];
+    /* The walk is a 420ms lead-in plus 820ms a stage, so five stages take
+       about 4.5 seconds. Sampling for only two of them used to catch the
+       diagram half drawn and report it as a failure to finish. */
+    for (let i = 0; i < 40; i += 1) {
+      await new Promise((r) => setTimeout(r, 140));
+      const wipe = document.querySelector(".screen-wipe");
+      out.push({
+        /* Counting nodes rather than stages: a stage that fans out lights
+           all of its boxes at once, so the count climbs in steps of more
+           than one and the sequence is still monotonic. */
+        lit: [...document.querySelectorAll(".arch-node")].filter(
+          (e) => Number(getComputedStyle(e).opacity) > 0.9
+        ).length,
+        covering: wipe
+          ? new DOMMatrix(getComputedStyle(wipe).transform).m22 > 0.05
+          : false,
+      });
+    }
+    return out;
+  });
+
+  const lit = timeline.map((s) => s.lit);
+  const total = Math.max(...lit);
+  /* Counting partly lit samples, not just the first and last. A diagram
+     that jumps straight from none to all still starts at 0 and ends at
+     total, so "the first sample is not finished" proves nothing: what
+     makes it a walk is being caught part way through, more than once. */
+  const partway = new Set(lit.filter((n) => n > 0 && n < total));
+  check(
+    "the pipeline walks stage by stage",
+    total > 1 &&
+      lit.at(-1) === total &&
+      lit.every((n, i) => i === 0 || n >= lit[i - 1]) &&
+      partway.size >= Math.min(2, total - 1),
+    `${lit.join(" -> ")}, caught at ${[...partway].join("/") || "no"} stages lit`
+  );
+
+  check(
+    "the screen repaints between results",
+    timeline.some((s) => s.covering) && !timeline.at(-1).covering,
+    `covered for ${timeline.filter((s) => s.covering).length} of ${timeline.length} samples`
+  );
+
+  /* The tree cursor is one element moved to the row you picked. If it were
+     still a marker per row it would arrive without passing through
+     anything in between, so the check is that it has intermediate
+     positions at all. */
+  await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(700);
+  const travel = await page.evaluate(async () => {
+    const at = () =>
+      new DOMMatrix(
+        getComputedStyle(document.querySelector("[data-tree-cursor]")).transform
+      ).m42;
+    const from = at();
+    document.querySelectorAll('nav[aria-label="Project files"] button')[4].click();
+    const seen = [];
+    for (let i = 0; i < 8; i += 1) {
+      await new Promise((r) => setTimeout(r, 60));
+      seen.push(Math.round(at()));
+    }
+    return { from: Math.round(from), seen };
+  });
+  const landed = travel.seen.at(-1);
+  check(
+    "the tree cursor travels to the row",
+    landed !== travel.from &&
+      travel.seen.some((y) => y !== travel.from && y !== landed),
+    `${travel.from} -> ${travel.seen.join(" -> ")}`
+  );
+
+  await page.close();
 }
 
 await browser.close();

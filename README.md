@@ -7,24 +7,27 @@ Vite + React + Tailwind v4. No backend, no cookies, no analytics.
 
 ---
 
-## Before you publish: five things only you can fill in
+## Before you publish: one thing only you can fill in
 
-The site deliberately refuses to invent facts about you. Anything I could not
-source from `resume.md` is a marked placeholder. Three of them render a visible
-"Needs your answer" panel in the FAQ, so you cannot ship them by accident.
+The site deliberately refuses to invent facts about you. Anything that could
+not be sourced from `resume.md`, `github.md` or the public GitHub account is a
+marked placeholder, and whatever depends on an unfilled one hides or disables
+itself rather than shipping a dead link.
 
 Run `npm run audit` at any time to list what is still unfilled.
 
 | # | Where | What to do |
 |---|---|---|
-| 1 | `src/data/site.js` → `faq[0].a` | Replace `{{target_roles}}` with the roles you actually want |
-| 2 | `src/data/site.js` → `faq[8].a` | Replace `{{relocation}}` with where you are and whether you would move |
-| 3 | `src/data/site.js` → `faq[9].a` | Replace `{{availability}}` with when you can start |
-| 4 | `src/data/site.js` → `person.leetcodeUser` | Your LeetCode handle. Until it is set, the 1500+ stat shows as plain text instead of a link, so there is no dead link |
-| 5 | `public/harish-narote-resume.pdf` + `person.resumePdf` | Drop the PDF in and point the field at `/harish-narote-resume.pdf`. Until then the download button renders visibly disabled |
+| 1 | `public/harish-narote-resume.pdf` + `person.resumePdf` | Drop the PDF in and point the field at `/harish-narote-resume.pdf`. Until then `resume` offers an email link instead of a download, and the page is `noindex` |
 
 Also update `seo.url` in `src/data/site.js` and the `Sitemap:` line in
 `public/robots.txt` once you know the real domain.
+
+The target roles, availability, relocation answer and LeetCode handle that used
+to be placeholders are now filled in from `github.md` and the resume. They live
+in `person.availability`, `person.openTo`, `person.leetcode` and the `faq`
+array, and they are the lines most likely to go stale, so they are worth a look
+before each publish.
 
 ---
 
@@ -72,7 +75,8 @@ flight in mid air and reads the transform off it, so "the command moves to the
 top" is measured rather than asserted. It also covers tab completion, history,
 the unknown command error, `theme` moving `--color-accent`, `clear` returning
 home, the explorer's tree and filter, the captured demo image loading, the
-rail and strip carrying live values, the numbered gutter, the block cursor,
+rail and strip carrying live values, the gutter running once down each of
+thirteen routes rather than restarting under every block, the block cursor,
 and 390px with no sideways overflow.
 
 `verify-motion.mjs` checks the things a screenshot cannot: that text types in
@@ -80,6 +84,14 @@ rather than appearing whole, that the caret leaves when the typing is done,
 that printed output arrives progressively, that the tagline lights one word at
 a time in reading order, that only `transform` and `opacity` are on the
 transition, and that reduced motion shows all of it at once with no movement.
+
+It samples the newer motion while it is running, because a still frame of the
+architecture diagram looks identical whether its stages arrived one after
+another or all together. So it counts the part lit stages rather than the
+first and last: a diagram that jumps from none to all still starts empty and
+ends full, and only being caught part way through, more than once, makes it a
+walk. The same pass watches the screen repaint between two results and reads
+the intermediate positions off the file tree cursor as it travels.
 
 ---
 
@@ -136,8 +148,8 @@ against the bars and fails if they are not clearly apart.
 **The guide.** A dialogue box in the register of a game tutorial: four panels,
 text typing itself out, the same key finishing the line and turning the page.
 It follows the boot on a first visit so arrival is one sequence rather than
-two interruptions, then never opens unasked again. `guide`, a typed `?`, or
-the `?` key on the housing reopen it.
+two interruptions, then never opens unasked again. `guide` or a typed `?`
+reopen it, and Escape closes it.
 
 **The boot.** Landing on `/` plays a kernel log on the way up, the way a
 Linux box does. The numbers in it are real: the repository count and language
@@ -157,12 +169,74 @@ where it is going, then moves a copy of it with one `translate3d`. Nothing
 reflows. Under `prefers-reduced-motion` it never runs at all, and the command
 simply appears in the bar.
 
-**The furniture.** A line number gutter down the left of every printed block,
+**The screen repainting.** Running a command used to cut straight from the old
+result to a half printed new one. A terminal blanks before it repaints, so a
+flat canvas panel holds the pane for a beat and then uncovers it from the top
+down, which is the direction the output prints in. It is one element scaled on
+one axis: no gradient, nothing to composite but a transform. It skips the
+first view of the session, because arriving somewhere should not look like a
+command was run on your behalf.
+
+**The diagram runs.** A case study's pipeline is the one picture carrying the
+argument on a page about systems that hold under load, and it sat there as
+four static boxes. Opening one now walks a pulse down it: the stages arrive in
+order and each arrow brightens as the pulse crosses it, then settles back to
+grey. It plays once and rests exactly as it looked before, because the writing
+beside it is the point. The same diagram runs in the `work` preview.
+
+**The file tree has a cursor.** One marker for the list, moved to the row you
+picked, rather than a marker per row switching on and off. It is measured the
+way the flight is, because the row heights come from the type rather than from
+a number kept in sync by hand. Picking a file also prints the preview beside
+it, so clicking a file and typing `open 03` produce the same thing happening.
+
+**The accent travels.** `theme` writes one variable on the root. Registered
+with `@property` as a real colour, it becomes something the browser can
+interpolate, and each band of the interface carries its own delay, so the new
+accent moves down the screen in reading order and settles in about 640ms. The
+root itself is deliberately left to snap: a band inherits the accent, so if
+the root interpolated too, every band would be chasing a value that moves
+again on the next frame, the delays would compound, and the strip at the
+bottom would still be crawling a second later.
+
+**The numbers count.** The figures under the headline roll up to their real
+values rather than arriving whole, which is the register the rest of the entry
+screen is already in. They are timed to finish between the headline typing
+itself and the command list staggering in, so they are a different way of
+showing the numbers rather than another thing to wait for.
+
+Everything above is `transform` and `opacity` on the one `ease-base` curve,
+plays once rather than looping, and resolves to its finished state with no
+movement under `prefers-reduced-motion`. The only thing on the page that
+repeats forever is still the block cursor.
+
+**The furniture.** A line number gutter down the left of the printed output,
 a status rail on the right, and a status strip along the bottom with the shell
-path, the run count and a clock. The rail carries the avatar, live session
-facts (host, uptime, the accent in use, what you have run) and the GitHub
-snapshot. It shows from 1280px up; below that the content takes the full
-width.
+path, how far down the result you are, the run count and a clock. The rail
+carries the avatar, live session facts (host, uptime, the accent in use, what
+you have run) and the GitHub snapshot. It shows from 1280px up; below that the
+content takes the full width.
+
+The gutter counts the view, not the block. A view prints its output through
+several `Printout`s and each is told where the count is up to, so a case study
+reads 1 to 17 rather than 1,2,3,4 then 1,2 then 1,2,3,4,5. `inspect.mjs`
+measures the sequence on thirteen routes, because the numbers drift on their
+own: `about` once carried a hardcoded start that collided the moment a
+language entered the GitHub snapshot.
+
+**Where you are in the result.** The page itself never scrolls, so the
+browser's own scrollbar never appears, and on the entry screen that hid the
+command list below the fold with nothing to say so. A shell answers this in
+its status line rather than by drawing on the text, so the strip carries
+`more ↓`, then a percentage, then `end`. It says nothing at all when the
+result already fits. The reading is taken once per frame, never on a raw
+scroll event (B7).
+
+**Being read to.** The whole interface is one region that swaps its contents,
+and the input has to keep focus for the next command, so nothing about running
+one announces itself. A polite live region in the shell reads out the command
+and what it produced, which is the only way the central interaction reaches
+anybody not watching it.
 
 `about` is laid out the way `neofetch` prints: the picture on the left, the
 machine's specification on the right, the palette strip underneath, then the
@@ -193,7 +267,8 @@ run them on a tap.
 ```
 src/
   index.css              design tokens and the named text styles
-  data/site.js           every fact on the site, in one file
+  data/site.js           every fact on the site except the projects
+  data/projects.js       the seven case studies and their architecture graphs
   lib/commands.js        command to route resolution: pure, no DOM, no React
   hooks/useTyped.js      the typewriter and the line by line stagger
   components/
@@ -204,11 +279,12 @@ src/
     AsciiMark.jsx        the boot banner and the rail badge, drawn in text
     Printout.jsx         Printout, Line, Row, View: numbered output that prints
     Explorer.jsx         the file tree and preview pane behind `work`
-    ArchFlow.jsx         the data path of a project, as placed elements
+    ArchFlow.jsx         the data path of a project: HTML nodes, SVG edges
     primitives.jsx       Button, Chip, Rule
     Seo.jsx              per view title, meta, canonical, JSON-LD
   views/
     BootView.jsx         "/" the entry: boots, types the headline, lists commands
+    NowView.jsx          "/now" the current internship and what is being read
     HelpView.jsx AboutView.jsx WorkView.jsx ProjectView.jsx
     StackView.jsx TimelineView.jsx FaqView.jsx ContactView.jsx
     ResumeView.jsx LegalView.jsx NotFoundView.jsx

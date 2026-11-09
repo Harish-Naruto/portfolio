@@ -58,3 +58,4 @@ const sitemap =
 
 writeFileSync(resolve(dist, "sitemap.xml"), sitemap);
 console.log("postbuild: dist/sitemap.xml written");
+
