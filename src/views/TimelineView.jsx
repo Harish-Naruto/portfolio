@@ -5,7 +5,7 @@ import { education, experience } from "../data/site";
 /* The gutter runs once down the whole view rather than restarting under
    every block, so each job has to know how many lines came before it. A job
    prints its period, its title, a blank, then one line per bullet. */
-const EDUCATION_LINES = 4;
+const EDUCATION_LINES = 3;
 
 function startFor(index) {
   return (
@@ -22,14 +22,13 @@ export default function TimelineView() {
     <>
       <Seo
         title="timeline"
-        description="B.E. Computer Engineering at PVPIT Pune, August 2023 to 2027, 9.1 SGPA. Test automation intern at PTC since July 2026, and DSA Head at Call of Code since March 2025."
+        description="B.E. Computer Engineering in Pune, August 2023 to 2027, 9.1 SGPA. Test automation intern at PTC since July 2026, and DSA Head at Call of Code since March 2025."
         path="/timeline"
       />
       <View className="flex flex-col gap-400">
         <Printout className="gap-0">
           <Line tone="head">{education.period}</Line>
           <Line tone="bright">{education.degree}</Line>
-          <Line tone="dim">{education.school}</Line>
           <Line tone="dim">{`${education.grade} · ${education.location}`}</Line>
         </Printout>
 

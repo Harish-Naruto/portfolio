@@ -146,7 +146,7 @@ function FnKey({ n, label, onClick, to }) {
   const body = (
     <>
       <span className="text-ink-dim">{`F${n}`}</span>
-      <span className="bg-good text-canvas">{label}</span>
+      <span className="bg-accent text-canvas">{label}</span>
       <span> </span>
     </>
   );
@@ -211,7 +211,7 @@ export default function StackView() {
             caption={`${totals.shipped}/${totals.total}`}
             index={github.languages.length}
             lit={meterLit}
-            tone="text-good"
+            tone="text-accent"
           />
           <Meter
             label="Running"
@@ -219,7 +219,7 @@ export default function StackView() {
             caption={`${totals.running}/${totals.total}`}
             index={github.languages.length + 1}
             lit={meterLit}
-            tone="text-good"
+            tone="text-accent"
           />
 
           <span className="block text-ink-dim">
@@ -235,7 +235,7 @@ export default function StackView() {
           <span className="block">&nbsp;</span>
 
           {/* ---------- the header band ---------- */}
-          <span className="block bg-good text-canvas">
+          <span className="block bg-accent text-canvas">
             <span>{padStart("PID", COL.pid)}</span>
             <span className="hidden sm:inline"> {pad("USER", COL.user)}</span>
             <span className="sm:hidden"> </span>

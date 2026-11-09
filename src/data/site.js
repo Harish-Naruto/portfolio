@@ -66,7 +66,7 @@ export const person = {
    --------------------------------------------------------------------------- */
 export const current = {
   org: "PTC",
-  title: "Intern · Test Automation",
+  title: "Intern",
   since: "July 2026",
   summary:
     "Test automation and AI tooling at PTC: a unified MCP setup the team now writes its tests with, an isolated context server, and Allure reporting wired into GitLab CI.",
@@ -107,7 +107,7 @@ export const learning = [
    --------------------------------------------------------------------------- */
 export const hero = {
   headingLines: ["Services built to survive", "what production does to them"],
-  sub: "Computer Engineering at PVPIT Pune, 9.1 SGPA, interning at PTC since July 2026. Go and gRPC carry the backend work: a DAG workflow engine over bidirectional streams, a Snowflake ID service, a mutex guarded game server, a CRDT editor. C++ is where the contests live.",
+  sub: "Computer Engineering in Pune, 9.1 SGPA, interning at PTC since July 2026. Go and gRPC carry the backend work: a DAG workflow engine over bidirectional streams, a Snowflake ID service, a mutex guarded game server, a CRDT editor. C++ is where the contests live.",
   primary: { label: "Email Harish", href: "mailto:harishnarote7@gmail.com" },
 };
 
@@ -170,7 +170,7 @@ export { projects } from "./projects.js";
 export const experience = [
   {
     org: "PTC",
-    role: "Intern · Test Automation",
+    role: "Intern",
     period: "July 2026 to present",
     bullets: [
       "Engineered a unified MCP setup for AI assisted test generation that drives both Claude and GitHub Copilot from one configuration. The team adopted it as its standard workflow for writing new tests.",
@@ -182,7 +182,7 @@ export const experience = [
   },
   {
     org: "Call of Code",
-    role: "DSA Head · official coding club, PVPIT",
+    role: "DSA Head · official coding club",
     period: "March 2025 to present",
     bullets: [
       "Lead DSA sessions on algorithms, complexity analysis and optimisation, walking peer groups through the reasoning rather than the answer.",
@@ -192,9 +192,15 @@ export const experience = [
   },
 ];
 
+/* The institution is deliberately absent, and should stay absent. This site
+   is meant to outlast the degree: naming a college dates the whole page to
+   one chapter, and a reader who wants it can ask. The qualification, the
+   grade and the dates are the parts that keep their meaning afterwards.
+
+   There is no `school` or `shortSchool` field, so nothing can print one by
+   accident. The Person schema on the entry screen carries no alumniOf for
+   the same reason. */
 export const education = {
-  school: "Padmabhooshan Vasantdada Patil Institute of Technology",
-  shortSchool: "PVPIT",
   degree: "B.E. in Computer Engineering",
   grade: "SGPA 9.1 / 10.0",
   location: "Pune, India",
@@ -301,7 +307,7 @@ export const faq = [
   },
   {
     q: "When do you graduate?",
-    a: "2027. I am in the B.E. Computer Engineering programme at Padmabhooshan Vasantdada Patil Institute of Technology in Pune, currently at 9.1 SGPA out of 10.",
+    a: "2027. I am in the B.E. Computer Engineering programme in Pune, currently at 9.1 SGPA out of 10.",
   },
   {
     q: "Which languages do you actually write day to day?",
@@ -333,7 +339,7 @@ export const faq = [
   },
   {
     q: "Where are you based?",
-    a: "Pune, India. I am in the B.E. Computer Engineering programme at PVPIT and interning at PTC.",
+    a: "Pune, India. I am in the B.E. Computer Engineering programme and interning at PTC.",
   },
 ];
 

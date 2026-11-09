@@ -44,7 +44,17 @@
          runtime; every stop in its ring clears 7:1, so no state of the
          page drops below the contrast floor. --- */
   --color-accent: #f2a65a;
-  --color-accent-dim: #8a6134;
+  /* Mixed from the accent rather than written down, because a fixed value
+     here was a second colour that did not follow `theme`: it was #8a6134,
+     an amber brown, so the lit edges and the lit stage numbers in every
+     architecture diagram stayed brown on a violet or azure page.
+
+     53% is the ratio that reproduces the old #8a6134 almost exactly on the
+     amber stop, so the default theme looks as it always did and the other
+     five now have a dim of their own. It resolves from whatever the accent
+     is at that instant, which means it also follows the sweep rather than
+     snapping while the rest of the page is still turning. */
+  --color-accent-dim: color-mix(in srgb, var(--color-accent) 53%, var(--color-canvas));
   --color-good: #6fd3c7;   /* 10.5:1 */
   --color-danger: #ff9492; /*  8.7:1 */
 
@@ -94,8 +104,20 @@
    compound, and the strip at the bottom is still crawling a second later.
    The root changes once, and each band then runs a single transition from
    the colour it was showing to the new one. */
+/* Each band turns as the sweep reaches it, so these are not a decorative
+   stagger: a delay is where the band's top edge sits on the screen, written
+   as the time the line takes to get there. The sweep runs 620ms top to
+   bottom, so a band starting a third of the way down waits about 210ms.
+
+   --accent-dur is the other half, and it matters more than it looks. The
+   main pane covers two thirds of the screen: given one short transition it
+   turns all at once the instant the line touches its top edge, and the
+   sweep is left running over a pane that already changed. So a band's
+   duration is how long the line takes to cross it. Short bands snap, tall
+   ones turn gradually underneath the line, and the colour looks carried
+   rather than announced. */
 [data-accent-band] {
-  transition: --color-accent 420ms var(--ease-base);
+  transition: --color-accent var(--accent-dur, 160ms) linear;
   transition-delay: var(--accent-delay, 0ms);
 }
 
@@ -322,7 +344,26 @@
   /* ---- a node, in its three states ----
      idle: not reached yet. lit: the pulse has been through. active: the
      stage being explained underneath. */
+  /* ---- the nodes, as isometric solids ----
+     The element itself is the front face. Two pseudo elements draw the top
+     and the right side, each a strip skewed 45 degrees off an edge, so the
+     box reads as a solid seen from its corner rather than as an outline.
+
+     Both faces are painted outside the element's border box, so a node
+     still measures as its front face and the curves stay anchored where
+     they were. --arch-depth is mirrored by DEPTH in ArchFlow.jsx, which
+     pulls an arriving edge up by the same amount so its arrowhead lands on
+     the top face instead of behind it.
+
+     Three flat fills, no gradients and no glow, so B4 still holds: this is
+     depth built from the approved surfaces catching light from above, with
+     the top lightest and the side darkest. */
   .arch-node {
+    --arch-depth: 7px;
+    --arch-top: var(--color-surface-2);
+    --arch-side: var(--color-canvas);
+    position: relative;
+    border-radius: 2px;
     background-color: var(--color-surface);
     border-color: var(--color-line);
     opacity: 0.45;
@@ -332,17 +373,60 @@
       background-color 420ms var(--ease-base),
       transform 420ms var(--ease-base);
   }
+
+  .arch-node::before,
+  .arch-node::after {
+    content: "";
+    position: absolute;
+    border: 1px solid var(--color-line);
+    transition:
+      background-color 420ms var(--ease-base),
+      border-color 420ms var(--ease-base);
+  }
+
+  /* The top face: a strip above the node, sheared right as it rises. */
+  .arch-node::before {
+    left: 0;
+    right: 0;
+    top: calc(-1 * var(--arch-depth));
+    height: var(--arch-depth);
+    background-color: var(--arch-top);
+    border-bottom: 0;
+    transform: skewX(-45deg);
+    transform-origin: bottom left;
+  }
+
+  /* The right side: a strip beside the node, sheared up as it goes out. */
+  .arch-node::after {
+    top: 0;
+    bottom: 0;
+    right: calc(-1 * var(--arch-depth));
+    width: var(--arch-depth);
+    background-color: var(--arch-side);
+    border-left: 0;
+    transform: skewY(-45deg);
+    transform-origin: top left;
+  }
+
   .arch-node[data-state="lit"] {
     opacity: 1;
   }
+
+  /* The selected stage is the one solid lit from the front: its faces step
+     up a surface each and it lifts clear of the others by a pixel. */
   .arch-node[data-state="active"] {
     opacity: 1;
     border-color: var(--color-accent);
     background-color: var(--color-surface-2);
-    /* A ring rather than a shadow: B4 keeps backgrounds flat, and this is a
-       border drawn outside the box rather than a glow under it. */
-    box-shadow: 0 0 0 1px var(--color-accent);
+    --arch-top: var(--color-surface-3);
+    --arch-side: var(--color-surface);
+    transform: translate(-1px, -1px);
   }
+  .arch-node[data-state="active"]::before,
+  .arch-node[data-state="active"]::after {
+    border-color: var(--color-accent);
+  }
+
   .arch-node:hover {
     opacity: 1;
     border-color: var(--color-line-strong);
@@ -436,6 +520,83 @@
      which is the direction the output prints in. Flat canvas, scaled on
      one axis: no gradient, no reflow, nothing to composite but a
      transform. */
+  /* ---- the re-sync sweep ----
+     One line crossing the screen, the way a CRT settles after the signal
+     changes. It is drawn in the accent, so the line a reader is watching is
+     already the new colour before the text behind it turns: the sweep
+     announces the change and the bands then agree with it.
+
+     Three stacked layers in one element, all flat fills from the palette:
+     the line itself, a short trail behind it, and a faint wash in front so
+     the edge has somewhere to arrive from. Nothing here composites more
+     than a transform and an opacity.
+
+     It travels linearly, which is the one place on this site that does not
+     ease. A band's delay is a claim about where the line will be at that
+     moment, and under an ease the line covers most of the screen in the
+     first third: the delays stop describing positions and the bands turn
+     nowhere near it. Constant speed is what keeps the two in step. */
+  .theme-sweep {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .theme-sweep::before,
+  .theme-sweep::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    will-change: transform;
+  }
+  /* The trail: a band of canvas under the line, fading as it goes. */
+  .theme-sweep::before {
+    top: 0;
+    height: 18vh;
+    background: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--color-accent) 14%, transparent),
+      transparent
+    );
+    transform: translate3d(0, -18vh, 0);
+    animation: theme-sweep-trail 620ms linear forwards;
+  }
+  /* The line. Two pixels, full width, the new accent. */
+  .theme-sweep::after {
+    top: 0;
+    height: 2px;
+    background-color: var(--color-accent);
+    opacity: 0.9;
+    transform: translate3d(0, -2px, 0);
+    animation: theme-sweep-line 620ms linear forwards;
+  }
+  @keyframes theme-sweep-line {
+    0% {
+      transform: translate3d(0, -2px, 0);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.9;
+    }
+    88% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translate3d(0, 100vh, 0);
+      opacity: 0;
+    }
+  }
+  @keyframes theme-sweep-trail {
+    0% {
+      transform: translate3d(0, -18vh, 0);
+    }
+    100% {
+      transform: translate3d(0, 100vh, 0);
+    }
+  }
+
   .screen-wipe {
     position: absolute;
     inset: 0;
@@ -518,6 +679,13 @@
   .arch-dot[data-state="active"] { transform: none; }
   .tree-cursor { transition: none; }
   .screen-wipe { animation: none; display: none; }
+
+  /* No line travels, and with nothing to keep pace with, the bands drop
+     their delays and the accent lands everywhere at once. The colour still
+     changes; only the journey is dropped. */
+  .theme-sweep { display: none; }
+  .theme-sweep::before,
+  .theme-sweep::after { animation: none; display: none; }
   .rail-entry { animation: none; }
 
   [data-accent-band] { transition-delay: 0ms; }

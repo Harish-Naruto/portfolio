@@ -25,12 +25,36 @@ const FLIGHT_FADE_DELAY = 440;
 const BAR_DELAY = 480;
 
 /* The `theme` ring. Every stop clears 7:1 on the canvas, so no state of the
-   interface drops below the contrast floor. */
+   interface drops below the contrast floor. The weakest is violet at 8.0:1.
+
+   A stop also has to stay clear of the two colours it will be sitting next
+   to, because those never move: good at hue 173 and danger at hue 1. Two
+   stops used to fail that outright. `mint` was #6fd3c7, which is the same
+   value as --color-good, so on that theme the accent and "ok" were one
+   colour. `paper` was #ffffff, the same value as --color-ink, so the accent
+   stopped being an accent and became body text.
+
+   What replaced them is spaced around the wheel instead: the six hues below
+   sit roughly 50 degrees apart, and the arcs around good and danger are
+   left empty. Only one of them is ever on screen at a time, so they only
+   have to be distinct from the reserved pair, never from each other.
+
+     amber     30   9.3:1
+     lime      80  12.1:1
+     phosphor 125  12.2:1
+     azure    218   9.0:1
+     violet   257   8.0:1
+     rose     334   8.0:1
+
+   Nearest approach to a reserved colour is 27 degrees, rose to danger,
+   which is the gap amber has always had on the other side of it. */
 const ACCENTS = [
   { hex: "#f2a65a", name: "amber" },
-  { hex: "#6fd3c7", name: "mint" },
+  { hex: "#a6e22e", name: "lime" },
+  { hex: "#7ee787", name: "phosphor" },
+  { hex: "#8ab4ff", name: "azure" },
   { hex: "#b49bf2", name: "violet" },
-  { hex: "#ffffff", name: "paper" },
+  { hex: "#ff7eb6", name: "rose" },
 ];
 
 const SHELL_WIDTH = "mx-auto w-full max-w-[1600px]";
@@ -144,6 +168,7 @@ export default function Shell() {
   const [cursor, setCursor] = useState(-1);
   const [error, setError] = useState(null);
   const [accent, setAccent] = useState(0);
+  const [resync, setResync] = useState(0);
   const [barDelay, setBarDelay] = useState(0);
   const [ghost, setGhost] = useState(null);
   const [booting, setBooting] = useState(shouldBoot);
@@ -240,7 +265,13 @@ export default function Shell() {
 
       if (result.kind === "action") {
         setError(null);
-        if (result.action === "theme") setAccent((i) => (i + 1) % ACCENTS.length);
+        if (result.action === "theme") {
+          setAccent((i) => (i + 1) % ACCENTS.length);
+          /* Counts the changes rather than tracking a boolean, so holding
+             `theme` down restarts the sweep instead of doing nothing while
+             one is still running: the key below changes every time. */
+          setResync((n) => n + 1);
+        }
         if (result.action === "guide") setGuideOpen(true);
         return;
       }
@@ -298,7 +329,7 @@ export default function Shell() {
           bands interpolate it on their own schedule, so the new accent
           travels down the screen in reading order instead of the whole page
           flipping in a single frame. */}
-      <header data-accent-band style={{ "--accent-delay": "0ms" }} className="shrink-0 border-b border-line bg-surface">
+      <header data-accent-band style={{ "--accent-delay": "0ms", "--accent-dur": "120ms" }} className="shrink-0 border-b border-line bg-surface">
         {/* The row sets no padding of its own. Each control carries it
             instead, so the thing you tap is the whole height of the bar
             rather than the 16px of glyph inside it. */}
@@ -357,7 +388,7 @@ export default function Shell() {
           <div
             id="command-bar"
             data-accent-band
-            style={{ "--accent-delay": "80ms" }}
+            style={{ "--accent-delay": "70ms", "--accent-dur": "430ms" }}
             className="shrink-0 border-b border-line bg-surface"
           >
             <p className="flex flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
@@ -374,7 +405,7 @@ export default function Shell() {
               being redrawn, which is the whole point of pinning it. */}
           <div
             data-accent-band
-            style={{ "--accent-delay": "160ms" }}
+            style={{ "--accent-delay": "110ms", "--accent-dur": "420ms" }}
             className="relative flex min-h-0 flex-1 flex-col"
           >
             <main
@@ -403,7 +434,7 @@ export default function Shell() {
       </div>
 
       {/* ---------- the input ---------- */}
-      <div data-accent-band style={{ "--accent-delay": "240ms" }} className="shrink-0 border-t border-line bg-surface">
+      <div data-accent-band style={{ "--accent-delay": "520ms", "--accent-dur": "110ms" }} className="shrink-0 border-t border-line bg-surface">
         {error?.message ? (
           <p
             role="status"
@@ -495,7 +526,7 @@ export default function Shell() {
       <div
         id="status-strip"
         data-accent-band
-        style={{ "--accent-delay": "320ms" }}
+        style={{ "--accent-delay": "600ms", "--accent-dur": "80ms" }}
         className="shrink-0 border-t border-line-soft bg-surface-2"
       >
         <div
@@ -516,6 +547,21 @@ export default function Shell() {
         </div>
       </div>
         </div>
+
+      {/* ---------- the re-sync sweep ----------
+          `theme` writes one colour on the root and the bands interpolate it
+          on a stagger, but a 420ms fade across thin monospace text is not
+          something an eye reads as movement: it reads as a page that was
+          always that colour. This is the line that makes it legible. It
+          crosses the whole shell once, and each band is timed to turn as it
+          passes, so the sweep looks like it is carrying the colour rather
+          than running next to it.
+
+          Keyed on the count so a second `theme` restarts the pass. Fixed
+          and inert, so it never affects layout or takes a click. */}
+      {resync > 0 ? (
+        <span key={resync} aria-hidden="true" className="theme-sweep" />
+      ) : null}
 
       {/* ---------- the command in flight ---------- */}
       {ghost ? (

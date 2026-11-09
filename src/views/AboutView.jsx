@@ -53,7 +53,7 @@ export default function AboutView() {
     <>
       <Seo
         title="about"
-        description={`${person.name}, ${person.role} in ${person.location}. Computer Engineering at PVPIT Pune, 9.1 SGPA, writing Go and C++.`}
+        description={`${person.name}, ${person.role} in ${person.location}. Computer Engineering, 9.1 SGPA, writing Go and C++.`}
         path="/about"
       />
       <View className="flex flex-col gap-500">
@@ -80,7 +80,7 @@ export default function AboutView() {
 
               <dl className="m-0 flex flex-col gap-25">
                 <Spec label="OS">{education.degree}</Spec>
-                <Spec label="Host">{`${education.shortSchool}, ${education.location}`}</Spec>
+                <Spec label="Host">{education.location}</Spec>
                 <Spec label="Kernel">Go · C++ · TypeScript</Spec>
                 <Spec label="Uptime">{studyUptime()}</Spec>
                 <Spec label="Packages">{`${github.publicRepos} public, ${github.ownedRepos} own`}</Spec>

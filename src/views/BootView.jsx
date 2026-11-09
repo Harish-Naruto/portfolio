@@ -70,7 +70,6 @@ export default function BootView() {
     email: `mailto:${person.email}`,
     jobTitle: person.role,
     address: { "@type": "PostalAddress", addressLocality: "Pune", addressCountry: "IN" },
-    alumniOf: { "@type": "CollegeOrUniversity", name: education.school },
     sameAs: [person.github, person.linkedin, person.codechef],
   };
 

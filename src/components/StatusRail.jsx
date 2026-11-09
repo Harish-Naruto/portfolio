@@ -59,7 +59,7 @@ export default function StatusRail({ uptime, accentName, history }) {
     <aside
       aria-label="Session status"
       data-accent-band
-      style={{ "--accent-delay": "200ms" }}
+      style={{ "--accent-delay": "70ms", "--accent-dur": "450ms" }}
       /* No left border any more: the terminal beside it has an edge of its
          own, and the gap between them does the separating. */
       className="hidden w-[292px] shrink-0 flex-col gap-300 overflow-y-auto px-200 py-200 xl:flex"

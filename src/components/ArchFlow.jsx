@@ -67,6 +67,22 @@ function curve(a, b) {
    feeds it. `leg` separates the two halves of a waist so the second can be
    delayed and the pulse reads as one movement rather than two.
    --------------------------------------------------------------------------- */
+/* The isometric extrusion, in pixels. A node is drawn as a front face with
+   a top and a right side skewed off it, and those two faces are painted
+   outside the element's own border box by pseudo elements. That keeps the
+   geometry below honest: a node still measures as its front face, so the
+   curves are anchored where they always were.
+
+   The one thing it has to know is that the top face occupies this many
+   pixels directly above a node. An edge arriving at box.top would have its
+   arrowhead painted over by that face, so an arrival is pulled up by the
+   same depth and lands on the top face's back edge instead, which is where
+   an arrow meets a box in an isometric drawing anyway.
+
+   It is mirrored by --arch-depth in index.css. One number, two places: if
+   they disagree the arrowheads drift, so they are stated together here. */
+const DEPTH = 7;
+
 function measure(wrap, refs, stages) {
   if (!wrap) return null;
 
@@ -79,7 +95,7 @@ function measure(wrap, refs, stages) {
     const box = el.getBoundingClientRect();
     return {
       x: box.left - base.left + box.width / 2,
-      y: (edge === "bottom" ? box.bottom : box.top) - base.top,
+      y: (edge === "bottom" ? box.bottom : box.top - DEPTH) - base.top,
     };
   };
 
@@ -438,7 +454,7 @@ export default function ArchFlow({
                       aria-current={i === selected ? "step" : undefined}
                       data-state={state}
                       className={
-                        "arch-node min-w-0 flex-1 rounded-lg border py-75 text-center " +
+                        "arch-node min-w-0 flex-1 border py-75 text-center " +
                         "font-mono text-ink transition duration-300 ease-base " +
                         /* A stage with three boxes in it has a third of the
                            column each, so the members step down a size and
