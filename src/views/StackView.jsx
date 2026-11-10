@@ -190,7 +190,7 @@ export default function StackView() {
         path="/stack"
       />
 
-      <View className="flex flex-col gap-300">
+      <View title="stack — languages and tools" className="flex flex-col gap-300">
         {/* One scroller around the whole screen. Everything inside is
             character aligned, so it must never wrap. */}
         <div className="term-scroll overflow-x-auto whitespace-pre rounded-lg border border-line bg-surface px-200 py-200 font-mono caption-5 leading-[1.15rem]">

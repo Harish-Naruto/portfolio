@@ -14,7 +14,7 @@ export default function HelpView() {
         description="Every command this terminal knows: about, work, open, stack, timeline, faq, contact, resume, theme, clear."
         path="/help"
       />
-      <View>
+      <View title="help — every command">
         <Printout className="gap-0">
           <Line tone="head">COMMANDS</Line>
           <Blank />

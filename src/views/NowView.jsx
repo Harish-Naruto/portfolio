@@ -102,7 +102,7 @@ export default function NowView() {
         path="/now"
       />
 
-      <View className="flex flex-col gap-300 font-mono caption-5 leading-[1.3rem]">
+      <View title="now — what I am working on" className="flex flex-col gap-300 font-mono caption-5 leading-[1.3rem]">
         <p className="m-0 text-ink-dim">
           {`guest@${person.host} ~ $ tmux attach -t ${session}`}
         </p>

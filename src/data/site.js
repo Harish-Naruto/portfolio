@@ -37,7 +37,7 @@ export const person = {
   /* Drop a PDF at public/harish-narote-resume.pdf and set this to
      "/harish-narote-resume.pdf". Until then the control renders disabled
      and the resume view offers email instead. */
-  resumePdf: "{{resume_pdf_path}}",
+  resumePdf: "/harish_s_Resume.pdf",
 
   /* Drop a clear, well lit headshot at public/harish-narote.jpg and set this
      to "/harish-narote.jpg". While it holds the placeholder the entry screen

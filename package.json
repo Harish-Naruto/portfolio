@@ -11,7 +11,8 @@
     "shots": "node scripts/shots.mjs",
     "inspect": "node scripts/inspect.mjs",
     "capture": "node scripts/capture-demo.mjs",
-    "github": "node scripts/github-stats.mjs"
+    "github": "node scripts/github-stats.mjs",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.7",

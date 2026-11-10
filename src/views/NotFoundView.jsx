@@ -20,7 +20,7 @@ export default function NotFoundView() {
         path={pathname}
         noindex
       />
-      <View className="flex flex-col gap-400">
+      <View title="not found" className="flex flex-col gap-400">
         <Printout className="gap-0">
           <Line tone="bad">{`cat: ${pathname}: No such file or directory`}</Line>
           <Blank />

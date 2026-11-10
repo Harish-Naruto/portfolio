@@ -39,6 +39,28 @@
   --color-ink-muted: #9b9b9b;  /*  6.8:1 */
   --color-ink-dim: #808080;    /*  4.8:1 */
 
+  /* The same quiet grey, for the surfaces the quiet grey does not survive.
+     --color-ink-dim is specified against the canvas and clears 4.8:1 there,
+     but the chrome does not sit on the canvas: the bar and the status strip
+     are surface-2, and on surface-2 that same grey measures 3.78:1, under
+     the floor. Every label in the bar was failing it.
+
+     The window to fix this in is narrower than it looks. Clearing 4.5:1 on
+     surface-2 takes #8d8d8d at the very least, and --color-ink-muted is
+     #9b9b9b, so there are fourteen levels of grey between "legal" and "the
+     next token up". This value sits in that gap with a little margin:
+
+       canvas  6.19:1    surface  5.43:1    surface-2  4.92:1
+
+     Which means a dim label on a raised surface is necessarily close to a
+     muted one. The hierarchy up there comes from size and weight, not from
+     seven levels of grey, and pretending otherwise would be the reason the
+     original value was chosen without checking where it would be used.
+
+     It does NOT clear 4.5:1 on surface-3 (4.29:1). Nothing currently puts
+     dim text on surface-3; if something ever needs to, it takes ink-muted. */
+  --color-ink-dim-raised: #949494;
+
   /* --- Accent. Warm phosphor amber, 9.1:1 on the canvas. A terminal, not
          a green one. The `theme` command rewrites --color-accent at
          runtime; every stop in its ring clears 7:1, so no state of the
@@ -167,6 +189,44 @@
 
 @layer base {
   *, *::before, *::after { border-color: var(--color-line); }
+
+  /* ===========================================================================
+     THE QUIET GREY, RESOLVED BY WHAT IT IS SITTING ON
+
+     --color-ink-dim is specified against the canvas and clears 4.8:1 there.
+     It does not clear 4.5:1 on anything lighter, and the interface is full of
+     lighter things: the bar, the status strip, the chips, the file tree, the
+     diagram, every card in a view. Measured across every route, thirteen
+     separate pieces of text were landing at 3.78 or 4.17.
+
+     The obvious fix is a second class, written out at every call site. That
+     is forty class names to keep correct forever, and the next card anybody
+     adds will get the wrong one, because nothing about `text-ink-dim` tells
+     you what it is about to sit on.
+
+     So the token resolves itself instead. Tailwind compiles `text-ink-dim`
+     to `color: var(--color-ink-dim)`, and custom properties inherit, so
+     redefining that variable on a surface changes every piece of dim text
+     inside it and nothing outside it. A card nested in a card is handled by
+     the same rule, and a view written next year is handled without being
+     told. The call sites stay as they are: `text-ink-dim` keeps meaning "the
+     quiet one", which is what the author meant, and the surface decides what
+     that costs in light.
+     =========================================================================== */
+  .bg-surface,
+  .bg-surface-2,
+  .bg-surface-3,
+  .glass,
+  .glass-bar {
+    --color-ink-dim: var(--color-ink-dim-raised);
+  }
+
+  /* The reading pane is canvas, not surface, and it lives inside a window
+     that is. Without this it would inherit the raised value from its own
+     parent and brighten a page of prose that was already passing. */
+  .glass-deep {
+    --color-ink-dim: #808080;
+  }
 
   html {
     scroll-behavior: smooth;
@@ -664,14 +724,23 @@
     user-select: none;
   }
 
-  /* 26px grid. The fill is --color-surface-2 written out, because a data URI
-     cannot read a custom property. It is the one place on the site where a
-     token is repeated as a literal, and it is commented here so the next
-     person changing the palette knows to change it in both places. */
-  .desktop-dots {
+  /* The grid, which is now a simulation rather than a repeating image. The
+     colours live in Desktop.jsx because a canvas cannot read a custom
+     property; they are the same two quiet surfaces from B4's list. */
+  .desktop-canvas,
+  .desktop-pipes {
     position: absolute;
     inset: 0;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><circle cx='1.5' cy='1.5' r='1.3' fill='%23383838'/></svg>");
+  }
+
+  /* The idle pipes fade in rather than appearing mid-draw, and fade out the
+     instant anything is touched. */
+  .desktop-pipes {
+    opacity: 0;
+    transition: opacity 900ms var(--ease-base);
+  }
+  .desktop-pipes[data-on="true"] {
+    opacity: 1;
   }
 
   /* Flush to the right edge rather than hanging past it. The layer clips it
@@ -715,7 +784,8 @@
      because that is the part the gutter actually shows. */
   @media (max-width: 767px) {
     .desktop-sil,
-    .desktop-ghost {
+    .desktop-ghost,
+    .desktop-pipes {
       display: none;
     }
   }
@@ -793,17 +863,29 @@
      panel sat in the same plane. One shadow is what separates a window from
      a div, and the focused window takes the accent on its border the way a
      tiling manager marks the one receiving keys. */
+  /* An elevation scale rather than one shadow for everything. A focused
+     window has to sit visibly above the panes beside it, and with a single
+     shadow on all of them nothing was above anything.
+
+     The inset top line is the part that matters most: a pane of glass
+     catches light along its top edge, and without it a translucent div is
+     just a translucent div. It is white at 7%, which over every surface
+     here lands between two steps of the B4 list rather than inventing a
+     colour outside it. */
   .window {
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 8px 24px rgba(0, 0, 0, 0.36);
+    transition:
+      border-color 420ms var(--ease-base),
+      box-shadow 420ms var(--ease-base);
   }
   .window[data-focus="true"] {
     border-color: var(--color-accent);
     box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
       0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, transparent),
       0 24px 60px rgba(0, 0, 0, 0.6);
-    transition:
-      border-color 420ms var(--ease-base),
-      box-shadow 420ms var(--ease-base);
   }
 
   /* The windows arriving after the boot log hands over. Transform and
@@ -830,14 +912,60 @@
     to   { opacity: 1; }
   }
 
-  /* ---- the workspace pills in the bar ----
-     Four numbers that are four sections. The one you are in is filled, the
-     ones with something on them are outlined, and the rest are flat. */
-  .ws-pill {
-    transition:
-      background-color 300ms var(--ease-base),
-      border-color 300ms var(--ease-base),
-      color 300ms var(--ease-base);
+  /* ---- the scratchpad ----
+     Dropped from the top edge, over everything, on its own layer. */
+  .scratchpad-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+  }
+  .scratchpad {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(640px, calc(100vw - 32px));
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+    transform: translateX(-50%);
+    animation: scratch-drop 320ms var(--ease-base) both;
+  }
+  @keyframes scratch-drop {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -16px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+
+  /* ---- the screen, off ----
+     poweroff. Flat canvas over everything, and anything at all brings it
+     back, so nobody can be stranded here. */
+  .screen-off {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    background-color: #000000;
+    animation: screen-off-in 420ms var(--ease-base) both;
+  }
+  @keyframes screen-off-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ---- a notification ---- */
+  .notice {
+    pointer-events: auto;
+    animation: notice-in 300ms var(--ease-base) both;
+  }
+  @keyframes notice-in {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to   { opacity: 1; transform: none; }
   }
 
   /* The block that trails typed text while it is still being written. */
@@ -897,9 +1025,17 @@
   .rail-entry { animation: none; }
 
   /* The desktop and its windows arrive already there. The wallpaper is not
-     movement, so it stays; only the fade and the settle are dropped. */
+     movement, so it stays; only the fade and the settle are dropped. Life
+     itself stops stepping, which Desktop.jsx handles: one generation is
+     drawn and left there, so the grid is still a computation, just a
+     stopped one. The idle pipes never run at all. */
   .desktop-in { animation: none; opacity: 1; }
   .window-in { animation: none; opacity: 1; transform: none; }
+  .desktop-pipes { display: none; }
+
+  .scratchpad { animation: none; }
+  .screen-off { animation: none; }
+  .notice { animation: none; }
 
   [data-accent-band] { transition-delay: 0ms; }
 }

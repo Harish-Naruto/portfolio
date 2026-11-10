@@ -336,6 +336,16 @@ export default function ArchFlow({
                   type="button"
                   tabIndex={-1}
                   onClick={() => select(i)}
+                  /* Named, because an unlabelled button is announced as
+                     "button" and there are five of them in a row: a screen
+                     reader was reading this strip as "button button button
+                     button button". The dots are reachable by the keyboard
+                     through the diagram itself, which is why tabIndex stays
+                     at -1, but being out of the tab order is not a reason to
+                     be nameless. aria-current marks the one being explained
+                     underneath, the way it marks a page in a nav. */
+                  aria-label={`Stage ${i + 1}, ${stage.label}`}
+                  aria-current={i === selected ? "true" : undefined}
                   data-state={
                     i === selected ? "active" : i < reached ? "lit" : "idle"
                   }

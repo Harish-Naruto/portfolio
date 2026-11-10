@@ -74,7 +74,7 @@ export default function LegalView({ kind = "privacy" }) {
   return (
     <>
       <Seo title={doc.title} description={doc.description} path={doc.path} />
-      <View className="max-w-prose">
+      <View title={doc.title} className="max-w-prose">
         <Printout step={26} className="gap-0">
           {doc.lines.map(([tone, text], i) =>
             tone === "blank" ? (

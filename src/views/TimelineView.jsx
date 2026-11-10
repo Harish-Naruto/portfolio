@@ -191,7 +191,7 @@ export default function TimelineView() {
         path="/timeline"
       />
 
-      <View className="flex flex-col gap-300 font-mono caption-5 leading-[1.3rem]">
+      <View title="timeline — study and club work" className="flex flex-col gap-300 font-mono caption-5 leading-[1.3rem]">
         <p className="m-0 text-ink-dim">
           guest@harish.dev ~ $ systemctl status --user harish.*
         </p>

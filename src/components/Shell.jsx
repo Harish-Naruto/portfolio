@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ArrowElbowDownLeft, GithubLogo } from "@phosphor-icons/react";
+import { ArrowElbowDownLeft } from "@phosphor-icons/react";
 import { person, projects } from "../data/site";
 import {
   announceForPath,
@@ -8,23 +8,56 @@ import {
   complete,
   resolveCommand,
   SUGGESTED,
-  WORKSPACES,
 } from "../lib/commands";
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
 import BootSequence, { shouldBoot } from "./BootSequence";
 import Desktop from "./Desktop";
 import Guide from "./Guide";
+import Notifications from "./Notifications";
+import Scratchpad from "./Scratchpad";
+import Waybar from "./Waybar";
+import { readStatic, readNetwork, watchBattery } from "../lib/machine";
 import github from "../data/github.json";
 
 /* Shown in the status strip. The terminal teaches its own keyboard rather
    than putting a legend on a drawn machine around it. */
-const KEY_HINTS = "↵ run · ⇥ complete · ↑↓ history · alt+1..4 workspace";
+const KEY_HINTS = "↵ run · ⇥ complete · ↑↓ history · alt+w window · alt+` scratchpad";
 
-/* The workspaces come from the command registry, so the pills in the bar,
-   alt+1..4, and typing `workspace 2` can never disagree about where 2 is.
-   Alt is the modifier because Super belongs to the visitor's own window
-   manager and Ctrl belongs to the browser. */
+/* The terminal plus the three panes in the rail. Alt+W cycles this range. */
+const WINDOW_COUNT = 4;
+
+/* How much of it is kept. zsh defaults to a thousand lines; the rail shows
+   four and the up arrow walks the rest, so this is about what is worth
+   carrying rather than what is worth showing. */
+const HISTORY_KEY = "harish.history";
+const HISTORY_MAX = 40;
+
+function readHistory() {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    /* Anything could be in local storage, including something another tab or
+       an older version of this site wrote. Take it only if it is a list of
+       strings, and take nothing from it otherwise. */
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry) => typeof entry === "string").slice(0, HISTORY_MAX);
+  } catch {
+    /* private mode, or storage disabled: the session simply starts empty */
+    return [];
+  }
+}
+
+function writeHistory(entries) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, HISTORY_MAX)));
+  } catch {
+    /* quota or private mode: losing the history is not worth an error */
+  }
+}
+
 
 /* The flight, in milliseconds. Slow enough to read the word travelling,
    short enough that it never delays the result. */
@@ -67,12 +100,25 @@ const ACCENTS = [
 
 const SHELL_WIDTH = "mx-auto w-full max-w-[1600px]";
 
-export function Prompt({ tail = "~ $", muted = false }) {
+/* `compact` drops the user and host below sm, leaving just the tail. A zsh
+   prompt does the same thing in a narrow pane, and here it is not cosmetic:
+   on a 390px screen "guest@harish.dev ~ $" ate 34px of the only text field
+   on the page, leaving about 75px to type a command into. The full prompt is
+   still printed above every result, so nothing about where you are is lost. */
+export function Prompt({ tail = "~ $", muted = false, compact = false }) {
   return (
     <span className="whitespace-pre" aria-hidden="true">
-      <span className={muted ? "text-ink-dim" : "text-good"}>guest@</span>
-      <span className={muted ? "text-ink-dim" : "text-accent"}>{person.host}</span>
-      <span className="text-ink-dim"> {tail}</span>
+      <span className={`${compact ? "hidden sm:inline" : ""} ${muted ? "text-ink-dim" : "text-good"}`}>
+        guest@
+      </span>
+      <span className={`${compact ? "hidden sm:inline" : ""} ${muted ? "text-ink-dim" : "text-accent"}`}>
+        {person.host}
+      </span>
+      {/* The space belongs to the host, not to the tail. Hanging it off the
+          tail printed "guest@harish.dev~ $" the moment the host came back at
+          sm, because the tail cannot know whether anything precedes it. */}
+      <span className={compact ? "hidden sm:inline" : ""}> </span>
+      <span className="text-ink-dim">{tail}</span>
     </span>
   );
 }
@@ -172,7 +218,22 @@ export default function Shell() {
 
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
-  const [history, setHistory] = useState([]);
+  /* ---- ~/.zsh_history ----
+     The history pane used to say "nothing yet" to everyone, forever, because
+     it started empty on every load. A real shell does not: zsh writes what
+     you ran to a file and reads it back next time, which is why opening a
+     terminal on a machine you use shows a machine you have used.
+
+     Seeding it with invented commands was the obvious shortcut and is the
+     wrong one. Every number on this site is real, and three commands a
+     visitor never typed would be the only thing on the page that was not.
+     This persists what they actually ran instead, which is the honest
+     version of the same idea and the thing zsh is really doing. */
+  const [history, setHistory] = useState(readHistory);
+
+  useEffect(() => {
+    writeHistory(history);
+  }, [history]);
   const [cursor, setCursor] = useState(-1);
   const [error, setError] = useState(null);
   const [accent, setAccent] = useState(0);
@@ -181,6 +242,24 @@ export default function Shell() {
   const [ghost, setGhost] = useState(null);
   const [booting, setBooting] = useState(shouldBoot);
   const [guideOpen, setGuideOpen] = useState(false);
+
+  /* ---- the desktop session ---- */
+  const [notices, setNotices] = useState([]);
+  const [focusWin, setFocusWin] = useState(1);
+  const [powered, setPowered] = useState(true);
+  const [scratchOpen, setScratchOpen] = useState(false);
+  /* Bumped whenever the wallpaper should be stirred: a command run, a theme
+     change. Life settles on its own, but a field that reseeds when you act
+     makes the desktop feel attached to what you are doing. */
+  const [stir, setStir] = useState(0);
+  const noticeId = useRef(0);
+
+  /* ---- what the visitor is sitting at ----
+     Read once on mount, because none of it changes while the page is open,
+     and left as an empty object on the server where navigator is not there. */
+  const [machine] = useState(readStatic);
+  const [network, setNetwork] = useState(readNetwork);
+  const [battery, setBattery] = useState(null);
 
   const viewportRef = useRef(null);
   const inputRef = useRef(null);
@@ -191,6 +270,60 @@ export default function Shell() {
   const uptime = useSessionClock().label;
   const clock = useWallClock();
   const scrollPosition = useScrollPosition(viewportRef, [pathname]);
+
+  /* ---- dunst ----
+     Held here rather than in a context, because the shell is the only thing
+     that raises one and the list is never more than a few entries. */
+  const notify = useCallback((title, body) => {
+    noticeId.current += 1;
+    const id = noticeId.current;
+    setNotices((list) => [...list, { id, title, body }].slice(-3));
+  }, []);
+
+  const dismiss = useCallback((id) => {
+    setNotices((list) => list.filter((n) => n.id !== id));
+  }, []);
+
+  /* The battery and the connection are the two readings that change while
+     the page is open, so both are subscribed rather than sampled once.
+
+     The warning fires on the crossing, not on the level, so a visitor who
+     arrives already at 9% is not greeted by it: a notification about a
+     state that was true before you got here is an interruption, not news.
+     `warned` latches so it cannot repeat as the level wobbles across the
+     line, and unlatches on a charger, which is the event that makes the
+     warning worth giving again. */
+  const batteryWarned = useRef(false);
+
+  useEffect(
+    () =>
+      watchBattery((next) => {
+        setBattery((prev) => {
+          if (next && next.charging) batteryWarned.current = false;
+          const crossed =
+            next && prev && !next.charging && prev.percent > 15 && next.percent <= 15;
+          if (crossed && !batteryWarned.current) {
+            batteryWarned.current = true;
+            notify("battery low", `${next.percent}% and not charging`);
+          }
+          return next;
+        });
+      }),
+    [notify]
+  );
+
+  useEffect(() => {
+    const sync = () => setNetwork(readNetwork());
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    const c = navigator.connection;
+    c?.addEventListener?.("change", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+      c?.removeEventListener?.("change", sync);
+    };
+  }, []);
 
   /* ---- the screen repainting between results ----
      Counted rather than flagged, because the first visit is an arrival and
@@ -306,14 +439,23 @@ export default function Shell() {
 
       const result = resolveCommand(text);
 
+      /* Every command stirs the wallpaper. Life goes on by itself, but a
+         field that turns over when you act makes the desktop feel attached
+         to the session rather than playing beside it. */
+      setStir((n) => n + 1);
+
       if (result.kind === "action") {
         setError(null);
         if (result.action === "theme") {
-          setAccent((i) => (i + 1) % ACCENTS.length);
+          const next = (accent + 1) % ACCENTS.length;
+          setAccent(next);
           /* Counts the changes rather than tracking a boolean, so holding
              `theme` down restarts the sweep instead of doing nothing while
              one is still running: the key below changes every time. */
           setResync((n) => n + 1);
+          /* `theme` changes six things at once and used to say nothing about
+             any of them. The accent has a name; this is where it gets said. */
+          notify("theme", `${ACCENTS[next].name} · wallpaper and accent`);
         }
         if (result.action === "guide") setGuideOpen(true);
         return;
@@ -326,31 +468,98 @@ export default function Shell() {
         return;
       }
       setError({ message: result.message, hint: result.hint });
+      notify(result.message, result.hint);
     },
-    [navigate, flyToTop]
+    [navigate, flyToTop, accent, notify]
   );
 
-  /* ---- alt+1..4 ----
-     Bound on the window rather than the input, because the point of a
-     workspace key is that it works wherever you are: reading a case study,
-     halfway down the stack table, or with nothing focused at all. Alt is
-     free in a browser in a way Ctrl and Super are not, and the binding is
-     printed in the status strip so it is discoverable rather than folklore.
+  /* ---- the bindings ----
+     Both on the window rather than the input, because the point of them is
+     that they work wherever you are: reading a case study, halfway down the
+     stack table, or with nothing focused at all. Alt is free in a browser in
+     a way Ctrl and Super are not, and both are printed in the status strip
+     so neither is folklore.
 
-     Any modifier beyond Alt is left alone: alt+shift+1 and alt+ctrl+1 are
-     the visitor's own, not ours. */
+     Alt+Tab is deliberately not among them. It belongs to the window
+     switcher of the machine the visitor is actually sitting at, and a page
+     that tried to take it would either fail silently or, worse, succeed.
+
+     Workspaces are gone entirely. Numbering four of the pages as desktops
+     described a thing the interface did not have: there was one screen, the
+     numbers were a second name for four buttons already on the bar along the
+     bottom, and alt+1..4 was a shortcut to pages a visitor reaches by
+     typing. What is left are the two bindings that act on real objects. */
   useEffect(() => {
     const onWindowKey = (event) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const slot = WORKSPACES.find((w) => String(w.n) === event.key);
-      if (!slot) return;
-      event.preventDefault();
-      navigate(slot.to);
-      setBarDelay(0);
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+
+      /* alt+w cycles the focused window, alt+shift+w goes back. */
+      if (event.key === "w" || event.key === "W") {
+        event.preventDefault();
+        setFocusWin((n) => {
+          const next = event.shiftKey ? n - 1 : n + 1;
+          return next > WINDOW_COUNT ? 1 : next < 1 ? WINDOW_COUNT : next;
+        });
+        return;
+      }
+
+      /* alt+` drops the scratchpad. */
+      if (event.key === "`" || event.code === "Backquote") {
+        event.preventDefault();
+        setScratchOpen((v) => !v);
+      }
     };
     window.addEventListener("keydown", onWindowKey);
     return () => window.removeEventListener("keydown", onWindowKey);
-  }, [navigate]);
+  }, []);
+
+  /* Focus follows the cycle. Moving the border without moving the keyboard
+     leaves a sighted visitor looking at one window while typing into
+     another, so the real focus goes with it. */
+  useEffect(() => {
+    if (focusWin === 1) {
+      inputRef.current?.focus();
+      return;
+    }
+    const pane = document.querySelector(`[data-win="${focusWin}"]`);
+    pane?.focus();
+    notify(`window ${focusWin}`, pane?.getAttribute("aria-label") || "");
+  }, [focusWin, notify]);
+
+  /* ---- the power menu ---- */
+  const onPower = useCallback(
+    (action) => {
+      if (action === "logout") {
+        try {
+          window.sessionStorage.removeItem("harish.booted");
+        } catch {
+          /* private mode: the boot replays anyway */
+        }
+        setBooting(true);
+        navigate("/");
+        return;
+      }
+      if (action === "reboot") {
+        window.location.reload();
+        return;
+      }
+      setPowered(false);
+    },
+    [navigate]
+  );
+
+  /* Anything at all brings the screen back. Bound only while it is off, so
+     this costs nothing the rest of the time. */
+  useEffect(() => {
+    if (powered) return undefined;
+    const wake = () => setPowered(true);
+    window.addEventListener("keydown", wake);
+    window.addEventListener("pointerdown", wake);
+    return () => {
+      window.removeEventListener("keydown", wake);
+      window.removeEventListener("pointerdown", wake);
+    };
+  }, [powered]);
 
   const onKeyDown = (event) => {
     if (event.key === "Enter") {
@@ -393,7 +602,7 @@ export default function Shell() {
             handoff: while the log is still printing there is no desktop, and
             when it finishes the wallpaper fades up under the windows as they
             settle in. The one state the log was describing now exists. */}
-        {booting ? null : <Desktop />}
+        {booting ? null : <Desktop skin={ACCENTS[accent].name} generation={stir} />}
 
         <div
           data-shell="true"
@@ -405,103 +614,27 @@ export default function Shell() {
       <div className={`${SHELL_WIDTH} flex min-h-0 flex-1 flex-col gap-200 p-200 md:p-300`}>
 
       {/* ---------- the bar ----------
-          Each band below carries its own --accent-delay. `theme` writes one
-          variable on the root, and because it is a registered colour the
-          bands interpolate it on their own schedule, so the new accent
-          travels down the screen in reading order instead of the whole page
-          flipping in a single frame. */}
-      <header
-        data-accent-band
-        style={{ "--accent-delay": "0ms", "--accent-dur": "120ms" }}
-        className="window window-in glass-bar shrink-0 rounded-lg border border-line"
-      >
-        {/* Three columns, so the window title sits in the true centre of the
-            bar rather than wherever the two groups beside it happen to end.
-            The row sets no vertical padding of its own: each control carries
-            it, so the thing you tap is the whole height of the bar rather
-            than the glyph inside it. */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-200 px-200">
-          <div className="flex min-w-0 items-center gap-100">
-            <nav aria-label="Workspaces" className="flex items-center gap-50">
-              {WORKSPACES.map((w) => {
-                const here = pathname === w.to;
-                return (
-                  <Link
-                    key={w.n}
-                    to={w.to}
-                    aria-label={`Workspace ${w.n}, ${w.label}`}
-                    aria-current={here ? "page" : undefined}
-                    title={`alt+${w.n} · ${w.label}`}
-                    className={
-                      "ws-pill flex min-w-[26px] items-center justify-center rounded-md " +
-                      "px-75 py-50 font-mono caption-3 " +
-                      (here
-                        ? "bg-accent text-canvas"
-                        : "border border-line text-ink-dim hover:border-line-strong hover:text-ink")
-                    }
-                  >
-                    {w.n}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* shrink-0, because this is the way back to the entry screen
-                and at 390px the grid was happy to collapse it to nothing
-                between the pills and the clock. */}
-            <Link
-              to="/"
-              className="shrink-0 py-100 font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
-            >
-              <span aria-hidden="true" className="text-accent">
-                ~/
-              </span>
-              harish
-            </Link>
-          </div>
-
-          {/* The window title, in the form an X11 terminal actually sets it.
-              The strip along the bottom says where you are in shell terms;
-              this says what the window is, which is not the same sentence. */}
-          <span className="hidden truncate font-mono caption-5 text-ink-muted lg:block">
-            guest@{person.host}: {pathLabel(pathname)}
-          </span>
-
-          {/* The modules. A bar on a real desktop carries what the machine is
-              doing, so these are read from the same data the rail reads
-              rather than being decoration with numbers on it. */}
-          <span className="flex items-center justify-self-end gap-100">
-            <span className="hidden font-mono caption-5 text-ink-dim md:inline">
-              {github.publicRepos} repos
-            </span>
-            <span className="hidden font-mono caption-5 text-accent md:inline">
-              {ACCENTS[accent].name}
-            </span>
-            <span className="font-mono caption-5 text-ink-dim">{clock}</span>
-            <Link
-              to="/privacy"
-              className="hidden px-75 py-100 font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline-block"
-            >
-              privacy
-            </Link>
-            <Link
-              to="/terms"
-              className="hidden px-75 py-100 font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline-block"
-            >
-              terms
-            </Link>
-            <a
-              href={person.github}
-              target="_blank"
-              rel="noreferrer noopener"
-              aria-label="Harish Narote on GitHub, opens in a new tab"
-              className="flex items-center px-75 py-100 text-ink-dim transition duration-300 ease-base hover:text-accent"
-            >
-              <GithubLogo size={16} weight="fill" aria-hidden="true" />
-            </a>
-          </span>
-        </div>
-      </header>
+          Carries its own --accent-delay. `theme` writes one variable on the
+          root, and because it is a registered colour each band interpolates
+          it on its own schedule, so the new accent travels down the screen
+          in reading order instead of the page flipping in a single frame. */}
+      <Waybar
+        person={person}
+        github={github}
+        title={pathLabel(pathname)}
+        accentName={ACCENTS[accent].name}
+        clock={clock}
+        machine={machine}
+        network={network}
+        battery={battery}
+        onPower={onPower}
+        /* The palette module runs the same command the input runs, rather
+           than reaching for setAccent itself: one path through `theme`
+           means the sweep, the notification, the wallpaper stir and the
+           history entry all happen whichever way it was asked for. */
+        onCycleTheme={() => run("theme")}
+        onShowLoad={() => setFocusWin(3)}
+      />
 
       {/* ---------- command, result, and the status rail ---------- */}
       <div className="flex min-h-0 flex-1 gap-200">
@@ -510,7 +643,7 @@ export default function Shell() {
             border the way a tiling manager marks the focused client. */}
         <div
           data-terminal="true"
-          data-focus="true"
+          data-focus={focusWin === 1}
           className="window window-in glass flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line"
         >
           {/* The title bar. The three dots moved here from the page header,
@@ -558,7 +691,23 @@ export default function Shell() {
             <main
               id="main"
               ref={viewportRef}
-              className="glass-deep term-scroll min-h-0 flex-1 overflow-y-auto"
+              /* tabIndex 0, and it is not decoration. This element scrolls,
+                 and on pages whose output contains nothing focusable at all
+                 (the faq at both sizes, the timeline on a phone) a keyboard
+                 visitor had no way to reach the scrollbar: Tab found nothing
+                 inside, so the arrow keys had nothing to scroll. Making the
+                 region itself focusable is the documented fix, and it needs
+                 a name, because a focusable region announcing nothing is a
+                 stop on the tab order that explains nothing.
+
+                 The focus ring is suppressed here specifically. Landing on
+                 the whole output pane draws a two pixel accent rectangle
+                 around two thirds of the screen, which reads as an error
+                 rather than as a cursor; the scroll position indicator in
+                 the status strip is what tells you where you are. */
+              tabIndex={0}
+              aria-label="Command output"
+              className="glass-deep term-scroll min-h-0 flex-1 overflow-y-auto focus:outline-none"
             >
               <Outlet />
             </main>
@@ -577,7 +726,7 @@ export default function Shell() {
           </p>
         </div>
 
-        <StatusRail uptime={uptime} accentName={ACCENTS[accent].name} history={history} />
+        <StatusRail history={history} focusWin={focusWin} onFocusWin={setFocusWin} />
       </div>
 
       {/* ---------- the input ----------
@@ -600,7 +749,7 @@ export default function Shell() {
         ) : null}
 
         <div className="flex items-center gap-100 px-200 py-75 md:px-300">
-          <Prompt />
+          <Prompt compact />
           <label htmlFor="shell-input" className="sr-only">
             Type a command, then press Enter
           </label>
@@ -754,6 +903,23 @@ export default function Shell() {
 
       {/* ---------- the guide, once ever ---------- */}
       {guideOpen ? <Guide onClose={() => setGuideOpen(false)} /> : null}
+
+      {/* ---------- the scratchpad, on alt+` ---------- */}
+      {scratchOpen ? (
+        <Scratchpad onRun={(text) => run(text)} onClose={() => setScratchOpen(false)} />
+      ) : null}
+
+      {/* ---------- dunst ---------- */}
+      <Notifications notices={notices} onDismiss={dismiss} />
+
+      {/* ---------- the screen, off ---------- */}
+      {powered ? null : (
+        <div className="screen-off">
+          <p className="m-0 font-mono caption-4 text-ink-dim">
+            press any key
+          </p>
+        </div>
+      )}
     </>
   );
 }

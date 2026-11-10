@@ -146,6 +146,26 @@ for (const [vpName, viewport] of VIEWPORTS) {
     try { window.sessionStorage.setItem("harish.booted", "1"); window.localStorage.setItem("harish.guided", "1"); } catch { /* private mode */ }
   });
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
+
+  /* The headline types itself in. `networkidle` says the network has gone
+     quiet, which it has long before the typewriter finishes, so reading the
+     h1 at that moment caught whatever had been typed so far: the card in the
+     repository said "Servi", and two runs of this script produced "Services"
+     and "Se". Every share of this site carried a truncated sentence.
+
+     So wait for the text to stop growing rather than for a fixed delay,
+     which would be a guess about a machine this has never run on. */
+  await page.waitForFunction(
+    () => {
+      const now = document.querySelector("h1")?.innerText ?? "";
+      const settled = window.__ogLast === now && now.length > 0;
+      window.__ogLast = now;
+      return settled;
+    },
+    null,
+    { timeout: 15000, polling: 250 }
+  );
+
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Take the headline from the page so the card can never drift from it.

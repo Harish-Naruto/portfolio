@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { person } from "../data/site";
+import { startMonitor } from "../lib/machine";
 import github from "../data/github.json";
 
 /* Counts up from the moment the shell mounted. A real session timer rather
@@ -58,14 +59,22 @@ function Block({ title, children }) {
    is the same numbering the terminal uses, which is why the terminal says
    [1] and the first of these says [2].
    --------------------------------------------------------------------------- */
-function Pane({ n, title, children }) {
+function Pane({ n, title, children, focused, onFocus }) {
   return (
+    /* tabIndex -1 rather than 0: alt+w moves focus here deliberately, but a
+       reader tabbing through the page should not have to step over three
+       status panes to reach the input. Clicking one focuses it too, so the
+       border is never claiming something that is not true. */
     <section
       aria-label={title}
-      className="window window-in glass flex shrink-0 flex-col overflow-hidden rounded-lg border border-line"
+      data-win={n}
+      tabIndex={-1}
+      data-focus={focused}
+      onFocus={onFocus}
+      className="window window-in glass flex shrink-0 flex-col overflow-hidden rounded-lg border border-line focus:outline-none"
     >
       <div className="flex shrink-0 items-center gap-100 border-b border-line-soft px-200 py-50">
-        <span className="font-mono caption-5 text-ink-dim" aria-hidden="true">
+        <span className={focused ? "font-mono caption-5 text-accent" : "font-mono caption-5 text-ink-dim"} aria-hidden="true">
           [{n}]
         </span>
         <span className="font-mono caption-5 text-ink-muted">{title}</span>
@@ -103,17 +112,31 @@ function Meter({ name, share }) {
    public GitHub profile, and the snapshot prints its own capture date so a
    stale number is never passed off as live.
    --------------------------------------------------------------------------- */
-export default function StatusRail({ uptime, accentName, history }) {
+/* uptime, accentName and machine used to be props. They fed the session
+   block, and that block is now in the bar, so the rail no longer needs to be
+   told any of them. */
+export default function StatusRail({ history, focusWin = 1, onFocusWin }) {
   const recent = history.slice(0, 4);
   const { pathname } = useLocation();
 
-  /* The stack page is itself a process table, printing these same five
-     language shares from these same bytes. Showing the little one beside it
-     put the identical numbers on screen twice, in two different sets of
-     glyphs, which reads as two sources disagreeing about nothing. A window
-     manager does not open the same program twice either: on /stack, [3] is
-     already the pane you are looking at. */
-  const showHtop = pathname !== "/stack";
+  /* ---- what htop would report about this tab ----
+     Sampled once a second rather than every frame: a number that changes
+     sixty times a second is not readable, and the point of a process monitor
+     is that you can read it. The heap is Chromium only and simply does not
+     print elsewhere. */
+  const [load, setLoad] = useState({ fps: null, heapMb: null, nodes: null });
+  useEffect(() => startMonitor(setLoad), []);
+
+  /* Two pages already print these five language shares, from these same
+     bytes: /stack is a process table built around them, and /about runs
+     `cloc --github` and lists them. Beside either one the little meter was
+     the identical numbers twice on one screen, in two different sets of
+     glyphs, reading as two sources disagreeing about nothing.
+
+     Only the meters go. The live block above them stays everywhere, because
+     FPS, heap and node count are printed nowhere else. */
+  const DUPLICATES_LANGUAGES = ["/stack", "/about"];
+  const showLanguages = !DUPLICATES_LANGUAGES.includes(pathname);
 
   return (
     <aside
@@ -130,7 +153,13 @@ export default function StatusRail({ uptime, accentName, history }) {
           scroll areas stacked on each other hid the github block behind a
           bar nobody would look for; one scrolling column does not. On a tall
           screen nothing scrolls at all and the wallpaper shows below. */}
-      <Pane n={2} title="neofetch">
+      {/* Named `gh` rather than `neofetch`, which is what it used to be
+          called. The about page is a neofetch: avatar on the left, OS, Host,
+          Kernel, Uptime, Packages, Shell down the right, colour row along the
+          bottom. Two panes called neofetch on one screen, printing different
+          things, is a name that has stopped meaning anything. What is left
+          in here is a GitHub profile, and `gh` is what reads that. */}
+      <Pane n={2} title="gh" focused={focusWin === 2} onFocus={() => onFocusWin?.(2)}>
       {/* ---------- who ---------- */}
       <div className="flex items-center gap-200">
         <img
@@ -153,18 +182,21 @@ export default function StatusRail({ uptime, accentName, history }) {
         </div>
       </div>
 
-      {/* ---------- the session ---------- */}
-      <Block title="session">
-        <dl className="m-0 flex flex-col gap-50">
-          <Field label="Host">{person.host}</Field>
-          <Field label="User">guest</Field>
-          <Field label="Uptime">{uptime}</Field>
-          <Field label="Shell">zsh</Field>
-          <Field label="Theme">{accentName}</Field>
-        </dl>
-      </Block>
+      {/* ---------- the profile ----------
+          The session block that used to sit above this is gone. Every line
+          of it had moved into the bar: host and user are in the window
+          title, shell is in the terminal's own title bar, uptime is in the
+          strip along the bottom, and theme, display, cores and memory are
+          modules. A neofetch printing the same eight facts a hand's width
+          above was not a second opinion, it was the same reading twice.
 
-      {/* ---------- the profile ---------- */}
+          What is left is the half the bar does not carry, because none of it
+          is about the machine anybody is sitting at. The repository count is
+          the one number that appears in neither place now: it was in the bar
+          as "26 repos", which is a fact about a GitHub account rather than
+          about this computer, and a bar that reports the machine has no
+          business holding it. It belongs here, next to Own, which means
+          nothing without it. */}
       <Block title="github">
         <dl className="m-0 flex flex-col gap-50">
           <Field label="Repos">{github.publicRepos}</Field>
@@ -182,9 +214,24 @@ export default function StatusRail({ uptime, accentName, history }) {
           A process monitor is the honest shape for this: the shares are
           real bytes in the public tree, not a self assessment, and a bar
           per row says so more plainly than a number in a list would. */}
-      {showHtop ? (
-        <Pane n={3} title="htop">
-          <div className="flex flex-col gap-50">
+      <Pane n={3} title="htop" focused={focusWin === 3} onFocus={() => onFocusWin?.(3)}>
+        {/* ---- the page, as a process ----
+            Live, and about this tab rather than about a repository. These
+            are the only numbers in the rail that move on their own, which
+            is the point: a process monitor that never changes is a table. */}
+        <dl className="m-0 flex flex-col gap-50">
+          {load.fps != null ? <Field label="FPS">{load.fps}</Field> : null}
+          {load.heapMb != null ? <Field label="Heap">{load.heapMb} MB</Field> : null}
+          {load.nodes != null ? <Field label="Nodes">{load.nodes}</Field> : null}
+        </dl>
+
+        {/* The stack page is itself a process table printing these same five
+            shares from these same bytes. Beside it they were the identical
+            numbers twice, in two sets of glyphs, reading as two sources
+            disagreeing about nothing. The live block above stays either way,
+            because that one is not printed anywhere else. */}
+        {showLanguages ? (
+          <div className="flex flex-col gap-50 border-t border-line pt-300">
             {github.languages.slice(0, 5).map((lang) => (
               <Meter key={lang.name} name={lang.name} share={lang.share} />
             ))}
@@ -192,11 +239,11 @@ export default function StatusRail({ uptime, accentName, history }) {
               by bytes across {github.publicRepos} public repos
             </p>
           </div>
-        </Pane>
-      ) : null}
+        ) : null}
+      </Pane>
 
       {/* ---------- what you have run ---------- */}
-      <Pane n={4} title="history">
+      <Pane n={4} title="history" focused={focusWin === 4} onFocus={() => onFocusWin?.(4)}>
         {recent.length === 0 ? (
           <p className="m-0 font-mono caption-4 text-ink-dim">nothing yet</p>
         ) : (

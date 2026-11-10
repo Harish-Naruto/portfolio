@@ -25,7 +25,7 @@ export default function WorkView() {
         path="/work"
         jsonLd={jsonLd}
       />
-      <View className="flex flex-col gap-300">
+      <View title="work — projects" className="flex flex-col gap-300">
         <Printout>
           {/* Ordered by how much systems work is in them rather than by
               push date, and it says so: a reader who finds the first three

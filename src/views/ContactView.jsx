@@ -56,7 +56,7 @@ export default function ContactView() {
         description={`Reach Harish Narote by email at ${person.email}, or on GitHub, LinkedIn and CodeChef.`}
         path="/contact"
       />
-      <View className="flex flex-col gap-400">
+      <View title="contact — how to reach me" className="flex flex-col gap-400">
         <Printout className="gap-0">
           <Line tone="head">Tell me what you are building,</Line>
           <Line tone="head">and which part of it keeps breaking.</Line>
@@ -88,7 +88,17 @@ export default function ContactView() {
                 <span className="font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">
                   {label}
                 </span>
-                <span className="truncate font-mono body-6 text-ink">{value}</span>
+                {/* break-all rather than truncate. The card is unchanged in
+                    every other respect; this is the one value on the page
+                    that has to survive a 390px screen intact, and `truncate`
+                    was cutting it off mid address:
+
+                      harishnarote7@gmail.com -> harishnarote7@gmai...
+
+                    The whole page exists to hand over that address. It wraps
+                    to a second line on a narrow screen now, which costs the
+                    card a few pixels of height and nothing else. */}
+                <span className="break-all font-mono body-6 text-ink">{value}</span>
               </span>
               {/* Up and to the right, because that is where the link goes */}
               <ArrowUpRight

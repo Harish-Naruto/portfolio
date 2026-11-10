@@ -93,8 +93,26 @@ export function Row({ label, children, labelWidth = "w-[112px]" }) {
 
 /* The standard padding every view sits in. The shell supplies the outer
    width, so this only sets the rhythm. */
-export function View({ children, className = "" }) {
+/* ---------------------------------------------------------------------------
+   VIEW
+   The padded block a command's output is printed into.
+
+   `title` is the page's h1, and it is always screen reader only. A terminal
+   prints the result of what you asked for; it does not stamp a title across
+   the top of it, and adding a visible heading to every view would be a web
+   page's habit imposed on a shell.
+
+   But a document still needs a name. Eleven of these views had no h1 at all,
+   so anyone navigating by heading landed in the middle of a page with
+   nothing saying what it was, and three of them opened on an h2 with no h1
+   above it. This is the name, available to everything that reads structure
+   and invisible to everything that reads pixels.
+   --------------------------------------------------------------------------- */
+export function View({ children, className = "", title }) {
   return (
-    <div className={`w-full px-200 py-300 md:px-300 md:py-400 ${className}`}>{children}</div>
+    <div className={`w-full px-200 py-300 md:px-300 md:py-400 ${className}`}>
+      {title ? <h1 className="sr-only">{title}</h1> : null}
+      {children}
+    </div>
   );
 }

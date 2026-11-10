@@ -56,7 +56,7 @@ export default function AboutView() {
         description={`${person.name}, ${person.role} in ${person.location}. Computer Engineering, 9.1 SGPA, writing Go and C++.`}
         path="/about"
       />
-      <View className="flex flex-col gap-500">
+      <View title="about — who I am" className="flex flex-col gap-500">
         {/* ---------- the neofetch block ---------- */}
         <Printout step={60}>
           <div className="flex flex-col gap-300 sm:flex-row sm:gap-400">

@@ -111,15 +111,6 @@ const ALIASES = {
   wal: "theme",
 };
 
-/* The workspace numbers printed in the bar, and bound to alt+1..4. Typing
-   `workspace 2` has to land where alt+2 lands, so both read this. */
-export const WORKSPACES = [
-  { n: 1, to: "/work", label: "work" },
-  { n: 2, to: "/stack", label: "stack" },
-  { n: 3, to: "/timeline", label: "timeline" },
-  { n: 4, to: "/contact", label: "contact" },
-];
-
 export function findProject(key) {
   if (!key) return null;
   const k = String(key).toLowerCase();
@@ -152,17 +143,33 @@ export function resolveCommand(input) {
   let name = parts[0];
   const arg = parts[1] || "";
 
-  /* `workspace 2`, and the forms a tiling manager would accept for it. The
-     bar numbers four sections and alt+1..4 jumps to them; this is the same
-     jump, typed. Resolved before the alias table because it is the one
-     command here whose argument changes where it goes. */
-  if (name === "workspace" || name === "ws" || name === "wks") {
-    const slot = WORKSPACES.find((w) => String(w.n) === arg);
-    if (slot) return { kind: "route", to: slot.to, command: `workspace ${arg}` };
+  /* ---- man <topic> ----
+     Worth handling properly now that the faq is literally a man page, with
+     a NAME, a SYNOPSIS and a SEE ALSO. `man` on its own is still the command
+     list, which is what a bare `man` with no page is closest to; `man intro`
+     is the guide, because intro(1) is the real page that introduces a system
+     to someone who has not used it; and `man harish` is the faq, because
+     that is the manual the faq prints a running head for.
+
+     Anything else is looked up as a command, so `man stack` opens the stack
+     page: a visitor who types that is asking what `stack` does, and the page
+     is the answer. Resolved before the alias table, because `man` is in it
+     and the argument is what decides where this goes. */
+  if (name === "man") {
+    if (!arg) return { kind: "route", to: "/help", command: "man" };
+    if (arg === "intro" || arg === "guide") {
+      return { kind: "action", action: "guide", command: "man intro" };
+    }
+    if (arg === "harish" || arg === "faq") {
+      return { kind: "route", to: "/faq", command: "man harish" };
+    }
+    const topic = ALIASES[arg] || arg;
+    const page = COMMANDS.find((c) => c.name === topic);
+    if (page?.path) return { kind: "route", to: page.path, command: `man ${arg}` };
     return {
       kind: "error",
-      message: arg ? `workspace: no workspace ${arg}` : "workspace: which one?",
-      hint: `1..${WORKSPACES.length}`,
+      message: `No manual entry for ${arg}`,
+      hint: "try man intro",
     };
   }
 

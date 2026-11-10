@@ -27,7 +27,7 @@ export default function FaqView() {
         path="/faq"
         jsonLd={jsonLd}
       />
-      <View className="flex flex-col gap-300">
+      <View title="faq — what people ask before a first call" className="flex flex-col gap-300">
         <Printout>
           <Line tone="dim">
             {`${answered.length} answers. Anything I cannot answer honestly yet is simply not here.`}
