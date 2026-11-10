@@ -635,6 +635,211 @@
     }
   }
 
+  /* ===========================================================================
+     THE DESKTOP, AND THE GLASS OVER IT
+
+     The shell used to be the page. It is now a set of windows on a desktop,
+     which is the only way the translucency below earns anything: blur over a
+     flat canvas is a slightly different flat canvas, and blur over a dot grid
+     and a silhouette is a window.
+
+     Everything here is a flat fill from B4's list. The dot grid is an SVG
+     pattern rather than a radial-gradient, because the rule is about
+     gradients in backgrounds and a repeating <circle> is the same picture
+     without breaking it.
+     =========================================================================== */
+
+  .desktop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: var(--color-canvas);
+    /* aria-hidden keeps the wallpaper out of the accessibility tree, but it
+       is still text in the document: without this, select-all drags fifteen
+       lines of fake shell output along with whatever the reader was actually
+       trying to copy out of a case study. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* 26px grid. The fill is --color-surface-2 written out, because a data URI
+     cannot read a custom property. It is the one place on the site where a
+     token is repeated as a literal, and it is commented here so the next
+     person changing the palette knows to change it in both places. */
+  .desktop-dots {
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><circle cx='1.5' cy='1.5' r='1.3' fill='%23383838'/></svg>");
+  }
+
+  /* Flush to the right edge rather than hanging past it. The layer clips it
+     either way, but an element measuring wider than the viewport is exactly
+     what scripts/shots.mjs is built to catch, and a wallpaper is not worth
+     teaching the overflow check to ignore things. It still runs off the
+     bottom, which is the direction a mountain is supposed to leave in. */
+  .desktop-sil {
+    position: absolute;
+    right: 0;
+    bottom: -64px;
+    width: 760px;
+    max-width: 62vw;
+  }
+  .desktop-sil path {
+    fill: var(--color-surface-2);
+  }
+  /* The lit edge follows --color-accent, so `theme` re-tints the wallpaper
+     and the sweep has something to cross on its way down. */
+  .desktop-sil-lit {
+    fill: none;
+    stroke: var(--color-accent-dim);
+    stroke-width: 3;
+    transition: stroke 420ms var(--ease-base);
+  }
+
+  .desktop-ghost {
+    position: absolute;
+    margin: 0;
+    white-space: pre;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-surface-3);
+  }
+
+  /* On a phone the glass is opaque, so the only wallpaper anyone sees is the
+     16px gutter around the windows. A 760px silhouette and three blocks of
+     preformatted text, both overhanging the viewport to be clipped by the
+     layer's own overflow, are work done to be invisible. The dot grid stays,
+     because that is the part the gutter actually shows. */
+  @media (max-width: 767px) {
+    .desktop-sil,
+    .desktop-ghost {
+      display: none;
+    }
+  }
+
+  /* ---- the glass, in three weights ----
+     How transparent a surface is allowed to be is decided by what is written
+     on it, not by how it looks.
+
+     `.glass-bar`   chrome. Short labels, no prose, so it can be the most
+                    transparent thing here and is where the effect is
+                    actually legible.
+     `.glass`       a window. Labels and figures, read in glances.
+     `.glass-deep`  the reading pane. Case studies live here, so the
+                    wallpaper is allowed through as texture and nothing
+                    more: measured over the brightest thing the wallpaper
+                    can put behind it, --color-ink-dim still clears 4.5:1,
+                    which is the floor it was already sitting on over a flat
+                    surface before any of this existed.
+
+     Only the first two blur. `.glass-deep` sits inside a window that has
+     already blurred its backdrop, so a second backdrop-filter would pay for
+     the same work twice and composite a blur of a blur. */
+  .glass {
+    background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(115%);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+  .glass-bar {
+    background-color: color-mix(in srgb, var(--color-surface-2) 70%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(115%);
+    backdrop-filter: blur(20px) saturate(115%);
+  }
+  .glass-deep {
+    background-color: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  }
+
+  /* Running text over a wallpaper costs contrast, and the contrast floor is
+     not negotiable. So the glass goes opaque wherever the blur cannot be
+     paid for or cannot be trusted:
+
+       - no backdrop-filter support: the wash would land with nothing
+         blurring it and the ghost log would read straight through the prose
+       - a phone: backdrop-filter is the most expensive thing on this page,
+         and the windows there are one narrow column, so what the blur would
+         buy is a strip of wallpaper a thumb wide. The gap around the windows
+         stays, so the desktop is still visible; it just stops being
+         something every scrolled frame has to re-blur
+       - reduced transparency: asked for plainly, answered plainly */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background-color: var(--color-surface); }
+    .glass-bar { background-color: var(--color-surface-2); }
+    .glass-deep { background-color: var(--color-canvas); }
+  }
+  @media (max-width: 767px) {
+    .glass, .glass-bar, .glass-deep {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass { background-color: var(--color-surface); }
+    .glass-bar { background-color: var(--color-surface-2); }
+    .glass-deep { background-color: var(--color-canvas); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .glass-bar, .glass-deep {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass { background-color: var(--color-surface); }
+    .glass-bar { background-color: var(--color-surface-2); }
+    .glass-deep { background-color: var(--color-canvas); }
+  }
+
+  /* ---- a window ----
+     The site had no shadow anywhere: every edge was a 1px border and every
+     panel sat in the same plane. One shadow is what separates a window from
+     a div, and the focused window takes the accent on its border the way a
+     tiling manager marks the one receiving keys. */
+  .window {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .window[data-focus="true"] {
+    border-color: var(--color-accent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, transparent),
+      0 24px 60px rgba(0, 0, 0, 0.6);
+    transition:
+      border-color 420ms var(--ease-base),
+      box-shadow 420ms var(--ease-base);
+  }
+
+  /* The windows arriving after the boot log hands over. Transform and
+     opacity only, and only on first mount. */
+  .window-in {
+    animation: window-in 620ms var(--ease-base) both;
+  }
+  @keyframes window-in {
+    from {
+      opacity: 0;
+      transform: scale(0.985) translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .desktop-in {
+    animation: desktop-in 900ms var(--ease-base) both;
+  }
+  @keyframes desktop-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ---- the workspace pills in the bar ----
+     Four numbers that are four sections. The one you are in is filled, the
+     ones with something on them are outlined, and the rest are flat. */
+  .ws-pill {
+    transition:
+      background-color 300ms var(--ease-base),
+      border-color 300ms var(--ease-base),
+      color 300ms var(--ease-base);
+  }
+
   /* The block that trails typed text while it is still being written. */
   .type-caret {
     display: inline-block;
@@ -690,6 +895,11 @@
   .theme-sweep::before,
   .theme-sweep::after { animation: none; display: none; }
   .rail-entry { animation: none; }
+
+  /* The desktop and its windows arrive already there. The wallpaper is not
+     movement, so it stays; only the fade and the settle are dropped. */
+  .desktop-in { animation: none; opacity: 1; }
+  .window-in { animation: none; opacity: 1; transform: none; }
 
   [data-accent-band] { transition-delay: 0ms; }
 }

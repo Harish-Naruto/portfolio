@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { person } from "../data/site";
 import github from "../data/github.json";
 
@@ -46,6 +46,57 @@ function Block({ title, children }) {
 }
 
 /* ---------------------------------------------------------------------------
+   A WINDOW IN THE RAIL
+
+   The rail used to be one column of headings beside the terminal. Now that
+   there is a desktop under it, a heading floating on a wallpaper is not a
+   panel, it is text lying on a picture: the silhouette ran straight through
+   "history" and the dot grid through everything else.
+
+   So each block becomes a window with a title bar, the way a tiling manager
+   would hold three small clients in a stacked column. The number in the bar
+   is the same numbering the terminal uses, which is why the terminal says
+   [1] and the first of these says [2].
+   --------------------------------------------------------------------------- */
+function Pane({ n, title, children }) {
+  return (
+    <section
+      aria-label={title}
+      className="window window-in glass flex shrink-0 flex-col overflow-hidden rounded-lg border border-line"
+    >
+      <div className="flex shrink-0 items-center gap-100 border-b border-line-soft px-200 py-50">
+        <span className="font-mono caption-5 text-ink-dim" aria-hidden="true">
+          [{n}]
+        </span>
+        <span className="font-mono caption-5 text-ink-muted">{title}</span>
+      </div>
+      <div className="flex flex-col gap-300 px-200 py-200">{children}</div>
+    </section>
+  );
+}
+
+/* ---- the language table, as a process monitor would print it ----
+   Twelve cells, filled from the real byte share of the public tree. The
+   share is the number GitHub reports, the cells are that number rounded to
+   the nearest twelfth, and the percentage is printed beside the bar so the
+   rounding never has to be trusted. */
+const CELLS = 12;
+
+function Meter({ name, share }) {
+  const filled = Math.max(1, Math.round((share / 100) * CELLS));
+  return (
+    <div className="flex items-baseline gap-100">
+      <span className="w-[76px] shrink-0 truncate font-mono caption-5 text-ink-muted">{name}</span>
+      <span className="font-mono caption-5 text-accent-dim" aria-hidden="true">
+        {"█".repeat(filled)}
+        <span className="text-line-strong">{"░".repeat(CELLS - filled)}</span>
+      </span>
+      <span className="ml-auto font-mono caption-5 text-ink">{share}%</span>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
    STATUS RAIL
    The right hand furniture. Everything on it is either live (the session
    clock, the accent in use, what you have run) or a dated snapshot of the
@@ -54,16 +105,32 @@ function Block({ title, children }) {
    --------------------------------------------------------------------------- */
 export default function StatusRail({ uptime, accentName, history }) {
   const recent = history.slice(0, 4);
+  const { pathname } = useLocation();
+
+  /* The stack page is itself a process table, printing these same five
+     language shares from these same bytes. Showing the little one beside it
+     put the identical numbers on screen twice, in two different sets of
+     glyphs, which reads as two sources disagreeing about nothing. A window
+     manager does not open the same program twice either: on /stack, [3] is
+     already the pane you are looking at. */
+  const showHtop = pathname !== "/stack";
 
   return (
     <aside
       aria-label="Session status"
       data-accent-band
       style={{ "--accent-delay": "70ms", "--accent-dur": "450ms" }}
-      /* No left border any more: the terminal beside it has an edge of its
-         own, and the gap between them does the separating. */
-      className="hidden w-[292px] shrink-0 flex-col gap-300 overflow-y-auto px-200 py-200 xl:flex"
+      /* Three stacked windows rather than one scrolling column. The gaps
+         between them are the wallpaper, which is what makes them read as
+         separate clients instead of three headings on one surface. */
+      className="term-scroll hidden w-[300px] min-h-0 shrink-0 flex-col gap-200 overflow-y-auto xl:flex"
     >
+      {/* Every pane is its own height and the column scrolls, rather than
+          each pane scrolling inside a share of the column. Three small
+          scroll areas stacked on each other hid the github block behind a
+          bar nobody would look for; one scrolling column does not. On a tall
+          screen nothing scrolls at all and the wallpaper shows below. */}
+      <Pane n={2} title="neofetch">
       {/* ---------- who ---------- */}
       <div className="flex items-center gap-200">
         <img
@@ -109,9 +176,27 @@ export default function StatusRail({ uptime, accentName, history }) {
         </dl>
         <p className="m-0 font-mono caption-5 text-ink-dim">read {github.capturedAt}</p>
       </Block>
+      </Pane>
+
+      {/* ---------- the language table ----------
+          A process monitor is the honest shape for this: the shares are
+          real bytes in the public tree, not a self assessment, and a bar
+          per row says so more plainly than a number in a list would. */}
+      {showHtop ? (
+        <Pane n={3} title="htop">
+          <div className="flex flex-col gap-50">
+            {github.languages.slice(0, 5).map((lang) => (
+              <Meter key={lang.name} name={lang.name} share={lang.share} />
+            ))}
+            <p className="m-0 pt-100 font-mono caption-5 text-ink-dim">
+              by bytes across {github.publicRepos} public repos
+            </p>
+          </div>
+        </Pane>
+      ) : null}
 
       {/* ---------- what you have run ---------- */}
-      <Block title="history">
+      <Pane n={4} title="history">
         {recent.length === 0 ? (
           <p className="m-0 font-mono caption-4 text-ink-dim">nothing yet</p>
         ) : (
@@ -134,21 +219,21 @@ export default function StatusRail({ uptime, accentName, history }) {
             ))}
           </ol>
         )}
-      </Block>
 
-      <p className="mt-auto m-0 border-t border-line pt-300 font-mono caption-5 text-ink-dim">
-        <Link to="/help" className="transition duration-300 ease-base hover:text-accent">
-          help
-        </Link>
-        {" · "}
-        <Link to="/work" className="transition duration-300 ease-base hover:text-accent">
-          work
-        </Link>
-        {" · "}
-        <Link to="/contact" className="transition duration-300 ease-base hover:text-accent">
-          contact
-        </Link>
-      </p>
+        <p className="mt-auto m-0 border-t border-line pt-300 font-mono caption-5 text-ink-dim">
+          <Link to="/help" className="transition duration-300 ease-base hover:text-accent">
+            help
+          </Link>
+          {" · "}
+          <Link to="/work" className="transition duration-300 ease-base hover:text-accent">
+            work
+          </Link>
+          {" · "}
+          <Link to="/contact" className="transition duration-300 ease-base hover:text-accent">
+            contact
+          </Link>
+        </p>
+      </Pane>
     </aside>
   );
 }

@@ -8,15 +8,23 @@ import {
   complete,
   resolveCommand,
   SUGGESTED,
+  WORKSPACES,
 } from "../lib/commands";
 import { useTypewriter, prefersReducedMotion } from "../hooks/useTyped";
 import StatusRail, { useSessionClock } from "./StatusRail";
 import BootSequence, { shouldBoot } from "./BootSequence";
+import Desktop from "./Desktop";
 import Guide from "./Guide";
+import github from "../data/github.json";
 
 /* Shown in the status strip. The terminal teaches its own keyboard rather
    than putting a legend on a drawn machine around it. */
-const KEY_HINTS = "↵ run · ⇥ complete · ↑↓ history";
+const KEY_HINTS = "↵ run · ⇥ complete · ↑↓ history · alt+1..4 workspace";
+
+/* The workspaces come from the command registry, so the pills in the bar,
+   alt+1..4, and typing `workspace 2` can never disagree about where 2 is.
+   Alt is the modifier because Super belongs to the visitor's own window
+   manager and Ctrl belongs to the browser. */
 
 /* The flight, in milliseconds. Slow enough to read the word travelling,
    short enough that it never delays the result. */
@@ -322,6 +330,28 @@ export default function Shell() {
     [navigate, flyToTop]
   );
 
+  /* ---- alt+1..4 ----
+     Bound on the window rather than the input, because the point of a
+     workspace key is that it works wherever you are: reading a case study,
+     halfway down the stack table, or with nothing focused at all. Alt is
+     free in a browser in a way Ctrl and Super are not, and the binding is
+     printed in the status strip so it is discoverable rather than folklore.
+
+     Any modifier beyond Alt is left alone: alt+shift+1 and alt+ctrl+1 are
+     the visitor's own, not ours. */
+  useEffect(() => {
+    const onWindowKey = (event) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const slot = WORKSPACES.find((w) => String(w.n) === event.key);
+      if (!slot) return;
+      event.preventDefault();
+      navigate(slot.to);
+      setBarDelay(0);
+    };
+    window.addEventListener("keydown", onWindowKey);
+    return () => window.removeEventListener("keydown", onWindowKey);
+  }, [navigate]);
+
   const onKeyDown = (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -354,38 +384,100 @@ export default function Shell() {
 
   return (
     <>
+        {/* The thing the terminal is running on. Fixed, inert, and behind
+            everything: it exists so the glass above it has something to be
+            glass over.
+
+            The boot log already ends on "Reached target Graphical
+            Interface", which until now was a line about nothing. It is the
+            handoff: while the log is still printing there is no desktop, and
+            when it finishes the wallpaper fades up under the windows as they
+            settle in. The one state the log was describing now exists. */}
+        {booting ? null : <Desktop />}
+
         <div
           data-shell="true"
-          className="flex h-[100dvh] flex-col overflow-hidden bg-canvas"
+          className="relative z-10 flex h-[100dvh] flex-col overflow-hidden"
         >
-      {/* ---------- window chrome ----------
+      {/* The windows sit in a padded column so the wallpaper shows as a gap
+          around them, the way a tiling manager leaves one. The status strip
+          below is deliberately outside it: a bottom bar runs edge to edge. */}
+      <div className={`${SHELL_WIDTH} flex min-h-0 flex-1 flex-col gap-200 p-200 md:p-300`}>
+
+      {/* ---------- the bar ----------
           Each band below carries its own --accent-delay. `theme` writes one
           variable on the root, and because it is a registered colour the
           bands interpolate it on their own schedule, so the new accent
           travels down the screen in reading order instead of the whole page
           flipping in a single frame. */}
-      <header data-accent-band style={{ "--accent-delay": "0ms", "--accent-dur": "120ms" }} className="shrink-0 border-b border-line bg-surface">
-        {/* The row sets no padding of its own. Each control carries it
-            instead, so the thing you tap is the whole height of the bar
-            rather than the 16px of glyph inside it. */}
-        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 md:px-300`}>
-          <span className="flex gap-50" aria-hidden="true">
-            <span className="size-[10px] rounded-full bg-line-strong" />
-            <span className="size-[10px] rounded-full bg-line-strong" />
-            <span className="size-[10px] rounded-full bg-line-strong" />
+      <header
+        data-accent-band
+        style={{ "--accent-delay": "0ms", "--accent-dur": "120ms" }}
+        className="window window-in glass-bar shrink-0 rounded-lg border border-line"
+      >
+        {/* Three columns, so the window title sits in the true centre of the
+            bar rather than wherever the two groups beside it happen to end.
+            The row sets no vertical padding of its own: each control carries
+            it, so the thing you tap is the whole height of the bar rather
+            than the glyph inside it. */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-200 px-200">
+          <div className="flex min-w-0 items-center gap-100">
+            <nav aria-label="Workspaces" className="flex items-center gap-50">
+              {WORKSPACES.map((w) => {
+                const here = pathname === w.to;
+                return (
+                  <Link
+                    key={w.n}
+                    to={w.to}
+                    aria-label={`Workspace ${w.n}, ${w.label}`}
+                    aria-current={here ? "page" : undefined}
+                    title={`alt+${w.n} · ${w.label}`}
+                    className={
+                      "ws-pill flex min-w-[26px] items-center justify-center rounded-md " +
+                      "px-75 py-50 font-mono caption-3 " +
+                      (here
+                        ? "bg-accent text-canvas"
+                        : "border border-line text-ink-dim hover:border-line-strong hover:text-ink")
+                    }
+                  >
+                    {w.n}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* shrink-0, because this is the way back to the entry screen
+                and at 390px the grid was happy to collapse it to nothing
+                between the pills and the clock. */}
+            <Link
+              to="/"
+              className="shrink-0 py-100 font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
+            >
+              <span aria-hidden="true" className="text-accent">
+                ~/
+              </span>
+              harish
+            </Link>
+          </div>
+
+          {/* The window title, in the form an X11 terminal actually sets it.
+              The strip along the bottom says where you are in shell terms;
+              this says what the window is, which is not the same sentence. */}
+          <span className="hidden truncate font-mono caption-5 text-ink-muted lg:block">
+            guest@{person.host}: {pathLabel(pathname)}
           </span>
 
-          <Link
-            to="/"
-            className="py-100 font-mono caption-4 text-ink transition duration-300 ease-base hover:text-accent"
-          >
-            <span aria-hidden="true" className="text-accent">
-              ~/
+          {/* The modules. A bar on a real desktop carries what the machine is
+              doing, so these are read from the same data the rail reads
+              rather than being decoration with numbers on it. */}
+          <span className="flex items-center justify-self-end gap-100">
+            <span className="hidden font-mono caption-5 text-ink-dim md:inline">
+              {github.publicRepos} repos
             </span>
-            harish
-          </Link>
-
-          <span className="ml-auto flex items-center gap-100">
+            <span className="hidden font-mono caption-5 text-accent md:inline">
+              {ACCENTS[accent].name}
+            </span>
+            <span className="font-mono caption-5 text-ink-dim">{clock}</span>
             <Link
               to="/privacy"
               className="hidden px-75 py-100 font-mono caption-5 text-ink-dim transition duration-300 ease-base hover:text-accent sm:inline-block"
@@ -412,19 +504,35 @@ export default function Shell() {
       </header>
 
       {/* ---------- command, result, and the status rail ---------- */}
-      <div className={`${SHELL_WIDTH} flex min-h-0 flex-1 gap-200 px-200 py-200 md:px-300`}>
-        {/* The terminal is a window of its own rather than the whole page.
-            Giving it an edge is what lets the rail beside it read as a
-            separate thing, and stops the output running into both margins. */}
+      <div className="flex min-h-0 flex-1 gap-200">
+        {/* The terminal is a window on the desktop rather than the page
+            itself. It is the one holding keys, so it takes the accent on its
+            border the way a tiling manager marks the focused client. */}
         <div
           data-terminal="true"
-          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
+          data-focus="true"
+          className="window window-in glass flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line"
         >
+          {/* The title bar. The three dots moved here from the page header,
+              which is where they belonged: they are a window's controls, and
+              until now they were sitting on a bar that was not a window. */}
+          <div className="flex shrink-0 items-center gap-100 border-b border-line-soft px-200 py-50">
+            <span className="flex gap-50" aria-hidden="true">
+              <span className="size-[10px] rounded-full bg-accent" />
+              <span className="size-[10px] rounded-full bg-line-strong" />
+              <span className="size-[10px] rounded-full bg-line-strong" />
+            </span>
+            <span className="truncate font-mono caption-5 text-ink-dim">
+              {pathLabel(pathname)} — zsh
+            </span>
+            <span className="ml-auto font-mono caption-5 text-accent">[1]</span>
+          </div>
+
           <div
             id="command-bar"
             data-accent-band
             style={{ "--accent-delay": "70ms", "--accent-dur": "430ms" }}
-            className="shrink-0 border-b border-line bg-surface"
+            className="shrink-0 border-b border-line"
           >
             <p className="flex flex-wrap items-baseline gap-75 px-200 py-100 font-mono body-6 md:px-300">
               <Prompt />
@@ -443,10 +551,14 @@ export default function Shell() {
             style={{ "--accent-delay": "110ms", "--accent-dur": "420ms" }}
             className="relative flex min-h-0 flex-1 flex-col"
           >
+            {/* The reading pane. Deliberately the least transparent surface
+                on the page: this is where the case studies are, and a
+                wallpaper behind running text is a contrast cost paid on
+                every line of it. What comes through here is texture. */}
             <main
               id="main"
               ref={viewportRef}
-              className="term-scroll min-h-0 flex-1 overflow-y-auto bg-canvas"
+              className="glass-deep term-scroll min-h-0 flex-1 overflow-y-auto"
             >
               <Outlet />
             </main>
@@ -468,19 +580,26 @@ export default function Shell() {
         <StatusRail uptime={uptime} accentName={ACCENTS[accent].name} history={history} />
       </div>
 
-      {/* ---------- the input ---------- */}
-      <div data-accent-band style={{ "--accent-delay": "520ms", "--accent-dur": "110ms" }} className="shrink-0 border-t border-line bg-surface">
+      {/* ---------- the input ----------
+          A window of its own now, floating clear of the terminal with the
+          wallpaper in the gap between them, rather than a band welded to the
+          bottom of the page. */}
+      <div
+        data-accent-band
+        style={{ "--accent-delay": "520ms", "--accent-dur": "110ms" }}
+        className="window window-in glass-bar shrink-0 rounded-lg border border-line"
+      >
         {error?.message ? (
           <p
             role="status"
-            className={`${SHELL_WIDTH} flex flex-wrap items-baseline gap-100 px-200 pt-100 font-mono body-6 text-danger md:px-300`}
+            className="flex flex-wrap items-baseline gap-100 px-200 pt-100 font-mono body-6 text-danger md:px-300"
           >
             {error.message}
             {error.hint ? <span className="text-ink-dim">{error.hint}</span> : null}
           </p>
         ) : null}
 
-        <div className={`${SHELL_WIDTH} flex items-center gap-100 px-200 py-75 md:px-300`}>
+        <div className="flex items-center gap-100 px-200 py-75 md:px-300">
           <Prompt />
           <label htmlFor="shell-input" className="sr-only">
             Type a command, then press Enter
@@ -531,7 +650,7 @@ export default function Shell() {
           </button>
         </div>
 
-        <div className={`${SHELL_WIDTH} rail-scroll flex gap-75 overflow-x-auto px-200 pb-100 md:px-300`}>
+        <div className="rail-scroll flex gap-75 overflow-x-auto px-200 pb-100 md:px-300">
           {SUGGESTED.map((cmd) => (
             <button
               key={cmd}
@@ -557,12 +676,22 @@ export default function Shell() {
         </div>
       </div>
 
-      {/* ---------- status strip ---------- */}
+      </div>
+
+      {/* ---------- status strip ----------
+          Outside the padded column on purpose. The windows float with the
+          wallpaper showing around them; a bottom bar runs edge to edge, and
+          one that stopped short of the corners would read as a fourth
+          floating window rather than as the strip under all of them.
+
+          The clock moved up to the bar, where a desktop keeps it. What is
+          left here is what the terminal itself knows: where you are, what it
+          takes, how far down the result you have got. */}
       <div
         id="status-strip"
         data-accent-band
         style={{ "--accent-delay": "600ms", "--accent-dur": "80ms" }}
-        className="shrink-0 border-t border-line-soft bg-surface-2"
+        className="glass-bar shrink-0 border-t border-line-soft"
       >
         <div
           className={`${SHELL_WIDTH} flex items-center gap-300 px-200 py-50 font-mono caption-5 md:px-300`}
@@ -577,7 +706,7 @@ export default function Shell() {
               <span className="whitespace-pre text-accent">{scrollPosition}</span>
             ) : null}
             <span>{history.length} run</span>
-            <span>{clock}</span>
+            <span>{uptime}</span>
           </span>
         </div>
       </div>

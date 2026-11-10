@@ -79,7 +79,46 @@ const ALIASES = {
   home: "clear",
   cd: "clear",
   exit: "clear",
+
+  /* ---- the machine the terminal is running on ----
+     The shell is now a window on a desktop, and a visitor who recognises
+     that desktop will try the commands they use on their own. Each one below
+     resolves to the page that already answers it, so none of them is a joke
+     that prints a fake result: `htop` goes to the process table the stack
+     page actually is, `pacman` goes to the same list of what is installed,
+     and `neofetch` goes to the page that says who the machine belongs to.
+
+     These stay out of COMMANDS on purpose. `help` lists what a stranger
+     needs; this is what someone who already knows will reach for, and a
+     help screen with thirty entries serves neither. */
+  neofetch: "about",
+  fastfetch: "about",
+  uname: "about",
+  hostnamectl: "about",
+  htop: "stack",
+  btop: "stack",
+  top: "stack",
+  ps: "stack",
+  pacman: "stack",
+  yay: "stack",
+  uptime: "now",
+  journalctl: "timeline",
+  dmesg: "timeline",
+  hyprctl: "help",
+  wmctrl: "help",
+  xrandr: "theme",
+  pywal: "theme",
+  wal: "theme",
 };
+
+/* The workspace numbers printed in the bar, and bound to alt+1..4. Typing
+   `workspace 2` has to land where alt+2 lands, so both read this. */
+export const WORKSPACES = [
+  { n: 1, to: "/work", label: "work" },
+  { n: 2, to: "/stack", label: "stack" },
+  { n: 3, to: "/timeline", label: "timeline" },
+  { n: 4, to: "/contact", label: "contact" },
+];
 
 export function findProject(key) {
   if (!key) return null;
@@ -112,6 +151,21 @@ export function resolveCommand(input) {
   const parts = lower.split(/\s+/);
   let name = parts[0];
   const arg = parts[1] || "";
+
+  /* `workspace 2`, and the forms a tiling manager would accept for it. The
+     bar numbers four sections and alt+1..4 jumps to them; this is the same
+     jump, typed. Resolved before the alias table because it is the one
+     command here whose argument changes where it goes. */
+  if (name === "workspace" || name === "ws" || name === "wks") {
+    const slot = WORKSPACES.find((w) => String(w.n) === arg);
+    if (slot) return { kind: "route", to: slot.to, command: `workspace ${arg}` };
+    return {
+      kind: "error",
+      message: arg ? `workspace: no workspace ${arg}` : "workspace: which one?",
+      hint: `1..${WORKSPACES.length}`,
+    };
+  }
+
   if (ALIASES[name]) name = ALIASES[name];
 
   if (name === "theme") return { kind: "action", action: "theme", command: "theme" };
