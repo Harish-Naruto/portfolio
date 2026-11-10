@@ -1,31 +1,3 @@
-/* ===========================================================================
-   PROJECTS
-
-   Split out of site.js because this is the longest thing in the data layer
-   and it has its own shape. site.js re-exports it, so every existing import
-   of `projects` from "../data/site" keeps working.
-
-   Ordered by how much systems work is in them rather than by last push, so
-   the Go and distributed systems pieces lead. Bullets come from the resume
-   and from each repository README. No metric appears here that is not
-   stated in one of those two sources.
-
-
-   --------------------------------------------------------------------------
-   ARCHITECTURE GRAPHS
-
-   `arch.stages` is read top to bottom. A stage is one node, unless it
-   carries `parallel`, in which case it renders that many boxes side by side
-   and the edge above it fans out to each of them. The stage after a parallel
-   one converges them back into a single node, which is usually the point
-   the whole diagram is making.
-
-   `detail` is the sentence the diagram prints when that stage is selected,
-   so it explains the hop rather than restating the label. Every stage needs
-   one: the diagram is scrubbable, and a stage with nothing to say when you
-   reach it is a stage that should not be in the graph.
-   =========================================================================== */
-
 export const projects = [
   {
     slug: "distributed-workflow-engine",
@@ -34,11 +6,6 @@ export const projects = [
     tagline: "DAG orchestration over bidirectional gRPC streams",
     year: "2026",
     role: "Solo build",
-    /* Still being built. Every other project here is finished, and a reader
-       deciding what to open is owed the difference: the architecture below
-       describes what the thing is, not a tour of something already running.
-       Any project can carry this; the views read the flag rather than the
-       slug, so marking the next one is a line of data. */
     wip: true,
     summary:
       "A workflow orchestrator that runs dependency ordered tasks across a cluster of workers. Pipelines are declared as a DAG in YAML, validated for cycles, then dispatched over long lived gRPC streams to workers that hold no state of their own.",

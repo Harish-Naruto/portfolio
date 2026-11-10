@@ -2,41 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ArrowCounterClockwise, CaretDown, CaretUp } from "@phosphor-icons/react";
 import { prefersReducedMotion } from "../hooks/useTyped";
 
-/* ===========================================================================
-   ARCHITECTURE FLOW
-
-   The one picture on a case study that carries the argument, so it is worth
-   building properly rather than drawing four boxes and an arrow.
-
-   HOW IT IS BUILT
-   The nodes are real HTML buttons laid out by flexbox, and only the edges
-   between them are SVG. That split is deliberate: text in an SVG does not
-   wrap, cannot be selected, and reads badly to a screen reader, while a
-   <path> is the only honest way to draw a curve that forks. So the DOM is
-   measured after layout and the curves are generated in the container's own
-   pixel space, the same technique the command flight and the file tree
-   cursor already use here. A ResizeObserver redraws them when the column
-   changes width.
-
-   WHAT IT SHOWS
-   A stage carrying `parallel` renders as several boxes side by side, and the
-   edge above it fans out to each one. The stage after it converges them back.
-   That is not decoration: the fan-out is the coordinator dispatching to a
-   worker pool, and the convergence is two players landing on one mutex. When
-   both sides of a hop are plural the curves meet at a waist instead of
-   drawing every pair, because nine crossing lines say nothing.
-
-   HOW IT MOVES
-   A pulse travels the edges into each stage in turn, once, on arrival. Then
-   it rests and hands over: every stage is selectable, by clicking a node, by
-   the arrows, or with the up and down keys, and selecting one runs the pulse
-   on the hop that feeds it and prints what that hop is for. The writing
-   beside the diagram is still the point, so nothing here loops forever.
-
-   Under reduced motion there is no travel at all: the diagram arrives
-   finished, and scrubbing still works.
-   =========================================================================== */
-
 const PLAY_DELAY = 420; /* before the walkthrough starts */
 const PLAY_STEP = 820; /* between one stage and the next */
 
@@ -60,27 +25,6 @@ function curve(a, b) {
   );
 }
 
-/* ---------------------------------------------------------------------------
-   Reads the laid out nodes and returns the curves between them, in the
-   container's pixel space. `stage` on each edge is the stage it delivers
-   into, which is what lets selecting a stage pulse exactly the hop that
-   feeds it. `leg` separates the two halves of a waist so the second can be
-   delayed and the pulse reads as one movement rather than two.
-   --------------------------------------------------------------------------- */
-/* The isometric extrusion, in pixels. A node is drawn as a front face with
-   a top and a right side skewed off it, and those two faces are painted
-   outside the element's own border box by pseudo elements. That keeps the
-   geometry below honest: a node still measures as its front face, so the
-   curves are anchored where they always were.
-
-   The one thing it has to know is that the top face occupies this many
-   pixels directly above a node. An edge arriving at box.top would have its
-   arrowhead painted over by that face, so an arrival is pulled up by the
-   same depth and lands on the top face's back edge instead, which is where
-   an arrow meets a box in an isometric drawing anyway.
-
-   It is mirrored by --arch-depth in index.css. One number, two places: if
-   they disagree the arrowheads drift, so they are stated together here. */
 const DEPTH = 7;
 
 function measure(wrap, refs, stages) {
@@ -140,11 +84,6 @@ function measure(wrap, refs, stages) {
   return { edges, width: base.width, height: base.height };
 }
 
-/* ---------------------------------------------------------------------------
-   THE DIAGRAM
-   `arch` is { caption, stages }. An array of { node, role } is still accepted
-   so nothing that has not been migrated breaks.
-   --------------------------------------------------------------------------- */
 export default function ArchFlow({
   arch,
   label = "Architecture",
@@ -159,18 +98,6 @@ export default function ArchFlow({
   const nodeRefs = useRef(new Map());
   const [geometry, setGeometry] = useState(null);
 
-  /* Two separate things, because they answer two different questions.
-
-     `reached` is how far the pulse has travelled: 0 before it starts, `total`
-     once it has been everywhere. It only ever decides what is lit.
-
-     `selected` is the stage a person chose, and it is null until they choose
-     one. The walkthrough deliberately does not set it. An earlier version
-     advanced the explanation along with the pulse, which meant five sentences
-     replaced each other inside four seconds and none of them could be read.
-     Now the walkthrough traces the path against the diagram's own closing
-     line, which holds still, and the per stage detail is what scrubbing is
-     for. */
   const [reached, setReached] = useState(() => (prefersReducedMotion() ? total : 0));
   const [selected, setSelected] = useState(null);
 
@@ -292,10 +219,6 @@ export default function ArchFlow({
 
   return (
     <figure className="m-0 flex flex-col gap-200">
-      {/* The controls and the sentence sit above the diagram rather than
-          under it. The figure is tall enough that anything below the last
-          stage starts the page below the fold, and what has to be on screen
-          is the thing that explains what you are looking at. */}
       <div className="flex flex-col gap-100">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-100">
           <span className="caption-4 font-mono uppercase tracking-[0.14em] text-ink-dim">
@@ -326,9 +249,6 @@ export default function ArchFlow({
               <ArrowCounterClockwise size={13} weight="bold" aria-hidden="true" />
             </ArchControl>
 
-            {/* A dot per stage, so the position in the path is visible
-                without counting boxes. Hidden from the accessibility tree
-                because the nodes themselves are already the control. */}
             <span className="ml-50 flex items-center gap-25" aria-hidden="true">
               {stages.map((stage, i) => (
                 <button
@@ -336,14 +256,6 @@ export default function ArchFlow({
                   type="button"
                   tabIndex={-1}
                   onClick={() => select(i)}
-                  /* Named, because an unlabelled button is announced as
-                     "button" and there are five of them in a row: a screen
-                     reader was reading this strip as "button button button
-                     button button". The dots are reachable by the keyboard
-                     through the diagram itself, which is why tabIndex stays
-                     at -1, but being out of the tab order is not a reason to
-                     be nameless. aria-current marks the one being explained
-                     underneath, the way it marks a page in a nav. */
                   aria-label={`Stage ${i + 1}, ${stage.label}`}
                   aria-current={i === selected ? "true" : undefined}
                   data-state={
@@ -356,10 +268,6 @@ export default function ArchFlow({
           </div>
         ) : null}
 
-        {/* Until a stage is picked this holds the diagram's closing line,
-            which is the argument the picture is making and does not move
-            while the pulse travels. Picking a stage swaps it for what that
-            one hop is for. */}
         <p aria-live="polite" className="m-0 min-h-[60px] body-6 text-ink-muted">
           {current ? (
             <>
@@ -381,15 +289,9 @@ export default function ArchFlow({
         onKeyDown={onKeyDown}
         className={
           "arch-canvas relative rounded-xl border border-line bg-canvas px-200 " +
-          /* The preview pane already carries a summary, chips and two
-             buttons under this, so the compact diagram gives back the
-             vertical space it does not need. */
           (compact ? "py-200" : "py-300")
         }
       >
-        {/* Edges sit behind the nodes and are decorative: the ordered list
-            below already states the sequence, and each hop is spelled out
-            in the caption when its stage is selected. */}
         {geometry ? (
           <svg
             aria-hidden="true"
@@ -466,10 +368,6 @@ export default function ArchFlow({
                       className={
                         "arch-node min-w-0 flex-1 border py-75 text-center " +
                         "font-mono text-ink transition duration-300 ease-base " +
-                        /* A stage with three boxes in it has a third of the
-                           column each, so the members step down a size and
-                           lose some padding. A single node keeps the full
-                           width and the reading size. */
                         (members.length > 1
                           ? "basis-[88px] px-50 caption-4 "
                           : "basis-full px-100 body-6 md:body-5 ")
@@ -480,15 +378,6 @@ export default function ArchFlow({
                   ))}
                 </div>
 
-                {/* The number always leads, so the caption under a single
-                    node and the caption under a group read the same way
-                    round.
-
-                    The edges run behind this text, because the gap between
-                    one stage and the next is exactly where a curve has to
-                    travel. The inner span carries the canvas colour so the
-                    line is knocked out behind the glyphs rather than drawn
-                    through them. */}
                 <p className="m-0 flex justify-center">
                   <span
                     className={
@@ -516,10 +405,6 @@ export default function ArchFlow({
         </ol>
       </div>
 
-      {/* The closing line already sits above the diagram while nothing is
-          selected, so repeating it here would be the same sentence twice.
-          This is the invitation to scrub instead, and it only appears once
-          the path has finished drawing and there is something to scrub. */}
       {!compact && selected === null && reached >= total ? (
         <p className="m-0 border-t border-line-soft pt-100 caption-5 text-ink-dim">
           Pick any stage, or use ↑ and ↓, to read what that hop is for.

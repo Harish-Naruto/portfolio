@@ -3,9 +3,6 @@ import Seo from "../components/Seo";
 import { Printout, Line, View } from "../components/Printout";
 import { faq, isUnset } from "../data/site";
 
-/* Native details and summary, so it works with the keyboard and with
-   JavaScript off. Unanswered entries are left out rather than published with
-   a placeholder showing. */
 export default function FaqView() {
   const answered = faq.filter((item) => !isUnset(item.a));
 

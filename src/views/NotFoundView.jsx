@@ -5,9 +5,6 @@ import { Printout, Line, Blank, View } from "../components/Printout";
 import { projects } from "../data/site";
 import { COMMANDS } from "../lib/commands";
 
-/* B10 a custom, branded 404, and a way back from it. The shell register does
-   the work: a path that does not resolve prints what a shell would print,
-   then lists what does resolve. */
 export default function NotFoundView() {
   const { pathname } = useLocation();
   const routable = COMMANDS.filter((c) => c.path);

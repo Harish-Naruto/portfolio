@@ -1,24 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Power } from "@phosphor-icons/react";
 
-/* ---------------------------------------------------------------------------
-   THE POWER MENU
-
-   The corner of the bar every desktop keeps for leaving. Three entries, and
-   all three do what they say rather than printing a joke about it:
-
-     logout    clears the session flag and replays the boot. Until now the
-               only way to see the boot log a second time was devtools.
-     reboot    reloads the page.
-     poweroff  blanks the screen. Anything at all brings it back, and it is
-               never the first thing a visitor meets, so nobody can be
-               stranded by it.
-
-   Closes on Escape, on a click outside, and on choosing something. Focus
-   returns to the button, because a menu that drops focus on the body leaves
-   a keyboard visitor at the top of the document.
-   --------------------------------------------------------------------------- */
-
 const ITEMS = [
   { id: "logout", label: "logout", hint: "replay the boot" },
   { id: "reboot", label: "reboot", hint: "reload the page" },
@@ -68,10 +50,6 @@ export default function PowerMenu({ onChoose }) {
         <Power size={15} weight="bold" aria-hidden="true" />
       </button>
 
-      {/* The menu is opaque, not glass. It is six words of small text over
-          whatever happens to be under it, and through a blurred panel the
-          rail's name and handle read straight through the entries. Glass is
-          for surfaces you look past; this is one you read. */}
       {open ? (
         <div
           role="menu"

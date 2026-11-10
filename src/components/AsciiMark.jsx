@@ -1,16 +1,3 @@
-/* ---------------------------------------------------------------------------
-   ASCII marks.
-   Drawn with block characters in the monospace face, so they are text rather
-   than an image: they take the accent colour, they survive a zoom, and they
-   cost nothing to load. Both carry a text alternative, because a screen
-   reader would otherwise read a wall of block glyphs.
-
-   The size is an on scale step. The leading is tightened past what that step
-   carries, which is a deliberate exception: these are pictures made of text,
-   and at the step's own line height the block rows separate and the letters
-   stop reading as letters.
-   --------------------------------------------------------------------------- */
-
 const BANNER = [
   "██   ██  █████  ██████  ██ ███████ ██   ██",
   "██   ██ ██   ██ ██   ██ ██ ██      ██   ██",

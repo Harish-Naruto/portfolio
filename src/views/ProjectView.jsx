@@ -43,9 +43,6 @@ export default function ProjectView() {
             {`~/work/${project.id}-${project.slug}/README.md`}
           </Line>
           <h1 className="heading-4 md:heading-2 max-w-hero text-ink">{project.name}</h1>
-          {/* Beside the tagline rather than beside the title, so the heading
-              stays the heading and a reader meets the state while they are
-              still reading what the thing is. */}
           <p className="m-0 flex max-w-hero flex-wrap items-baseline gap-200 body-3 text-ink-muted">
             {project.tagline}
             {project.wip ? <Wip /> : null}
@@ -131,10 +128,6 @@ export default function ProjectView() {
           </article>
 
           <aside className="flex shrink-0 flex-col gap-300 lg:w-[360px]">
-            {/* Keyed so walking from one case study to the next runs the
-                walkthrough again. Projects tend to have the same number of
-                stages, so without it React reuses the component and the
-                next diagram arrives already finished. */}
             <ArchFlow
               key={project.slug}
               arch={project.arch}

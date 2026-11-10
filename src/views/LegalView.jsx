@@ -2,11 +2,6 @@ import Seo from "../components/Seo";
 import { Printout, Line, Blank, View } from "../components/Printout";
 import { person } from "../data/site";
 
-/* ---------------------------------------------------------------------------
-   B10 legal pages. Short, true, and specific to what this site actually does,
-   which is almost nothing: it is static, it sets no cookies, and it runs no
-   analytics. Saying so plainly is more useful than a generic template.
-   --------------------------------------------------------------------------- */
 const COPY = {
   privacy: {
     title: "privacy",

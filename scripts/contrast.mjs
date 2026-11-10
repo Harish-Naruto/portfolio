@@ -1,18 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Contrast audit.
-   Every piece of text on every route, at desktop and at 390px, measured
-   against the background actually painted behind it, and checked against the
-   WCAG AA floor for its size.
-
-   scripts/audit.mjs checks the rules that can be read out of the source.
-   This checks the one rule that cannot: a colour pair is only legible once
-   you know what it landed on, and on this site that is a translucent pane
-   over a wallpaper over a canvas. Declared values do not answer it.
-
-   Run against a running preview server:
-     node scripts/contrast.mjs [baseURL]
-   --------------------------------------------------------------------------- */
-
 import { chromium } from "playwright";
 
 const BASE = process.argv[2] || "http://localhost:4173";
@@ -77,9 +62,6 @@ for (const [vp, width, height] of VIEWPORTS) {
         return value.startsWith("rgba") && n.length > 3 ? n[3] : 1;
       };
 
-      /* Walk up collecting every painted background, then composite them back
-         down onto the canvas. A glass pane is measured as what the eye gets,
-         not as what it declares. */
       const backgroundUnder = (el) => {
         const stack = [];
         let node = el;
@@ -99,9 +81,6 @@ for (const [vp, width, height] of VIEWPORTS) {
         return base;
       };
 
-      /* Box drawing, block elements, arrows and shell punctuation. These are
-         pictures made of characters: the meter beside them prints its own
-         percentage, and the tree beside them prints its own filenames. */
       const DECORATIVE =
         /^[\s─-╿▀-▟■-◿←-⇿·•|/\\_\-=+<>[\]()$~#*]+$/;
 
@@ -121,9 +100,6 @@ for (const [vp, width, height] of VIEWPORTS) {
         const cs = getComputedStyle(el);
         if (cs.visibility === "hidden" || cs.display === "none" || cs.opacity === "0") continue;
 
-        /* Text painted by a clipped background gradient reports a transparent
-           `color`, so measuring that colour measures nothing. B5 allows this
-           on the hero heading only, and both of its stops clear the floor. */
         if (cs.webkitBackgroundClip === "text" || cs.backgroundClip === "text") continue;
 
         const box = el.getBoundingClientRect();

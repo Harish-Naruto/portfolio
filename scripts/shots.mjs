@@ -1,12 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Visual inspection pass.
-   Drives a real Chromium over the built site, captures every page at desktop
-   and at 390px, and reports anything the skill says must not happen:
-   horizontal overflow, buttons whose text escapes, links that go nowhere,
-   images without alt text, and headings that leave a word on its own line.
-   Run against a running preview server: node scripts/shots.mjs [baseURL]
-   --------------------------------------------------------------------------- */
-
 import { chromium, devices } from "playwright";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -147,14 +138,6 @@ for (const [vpName, viewport] of VIEWPORTS) {
   });
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
 
-  /* The headline types itself in. `networkidle` says the network has gone
-     quiet, which it has long before the typewriter finishes, so reading the
-     h1 at that moment caught whatever had been typed so far: the card in the
-     repository said "Servi", and two runs of this script produced "Services"
-     and "Se". Every share of this site carried a truncated sentence.
-
-     So wait for the text to stop growing rather than for a fixed delay,
-     which would be a guess about a machine this has never run on. */
   await page.waitForFunction(
     () => {
       const now = document.querySelector("h1")?.innerText ?? "";

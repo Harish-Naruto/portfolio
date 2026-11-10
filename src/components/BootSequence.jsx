@@ -3,17 +3,6 @@ import { projects } from "../data/site";
 import github from "../data/github.json";
 import { prefersReducedMotion } from "../hooks/useTyped";
 
-/* ---------------------------------------------------------------------------
-   BOOT
-   The kernel log a Linux box prints on the way up. Every number in it is real:
-   the repository count, the language share and the capture date come from
-   data, and the timestamps are the actual milliseconds since this component
-   mounted, so the log is a record of the page loading rather than a prop.
-
-   Plays once per session, only when the visitor lands on "/", and never under
-   reduced motion. Any key, any click, skips it.
-   --------------------------------------------------------------------------- */
-
 const SESSION_KEY = "harish.booted";
 
 export function shouldBoot() {
@@ -68,28 +57,11 @@ export default function BootSequence({ onDone }) {
   const timers = useRef([]);
   const finished = useRef(false);
 
-  /* The parent re-renders once a second for its session clock, so holding
-     `onDone` in a ref keeps this effect's dependency list empty and the log
-     plays exactly once. Depending on the prop directly restarts the whole
-     sequence on every tick. */
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
   });
 
-  /* No `if (startedAt.current) return` guard here any more, and that matters.
-
-     StrictMode in development runs an effect, tears it down, and runs it
-     again. A ref survives that, so the guard made the second pass return
-     immediately, while the first pass's cleanup had already cancelled every
-     timer and removed the skip listeners. The result was a boot screen with
-     no log on it that never finished and could not be dismissed, on a first
-     visit, in development only.
-
-     The effect is already safe to run twice: its dependency list is empty so
-     a parent re-render cannot reach it, `onDone` is held in a ref, and the
-     cleanup cancels exactly the timers that run scheduled. So it simply runs
-     again, from the top. */
   useEffect(() => {
     startedAt.current = performance.now();
     setShown([]);

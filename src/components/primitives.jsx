@@ -1,11 +1,5 @@
 import { Link } from "react-router-dom";
 
-/* ---------------------------------------------------------------------------
-   Button.
-   B2: main buttons take 8px vertical and 12px horizontal padding.
-   B9: hover, active, focus and disabled states all ship. A disabled button is
-   never a link to nowhere.
-   --------------------------------------------------------------------------- */
 const base =
   "inline-flex items-center justify-center gap-75 rounded-lg " +
   "px-100 py-75 whitespace-nowrap " +
@@ -94,22 +88,6 @@ export function Chip({ children, className = "" }) {
   );
 }
 
-/* ---------------------------------------------------------------------------
-   WIP
-
-   The marker on a project that is not finished. Written in the bracket form
-   the timeline already uses for [  OK  ], because this site has one way of
-   printing a state and inventing a second one for this would be a pill on a
-   page of program output.
-
-   The accent rather than good or danger: unfinished is not a failure and it
-   is not a pass, it is the thing currently being worked on, and the accent is
-   already what this interface uses for the thing in hand.
-
-   The bracket is hidden from assistive technology and the word behind it is
-   spelled out, so a screen reader hears "work in progress" rather than
-   "left bracket W I P right bracket".
-   --------------------------------------------------------------------------- */
 export function Wip({ className = "" }) {
   return (
     <span

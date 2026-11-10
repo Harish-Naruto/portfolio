@@ -1,18 +1,3 @@
-/* ===========================================================================
-   SINGLE SOURCE OF TRUTH
-
-   Facts come from three places and nowhere else:
-     - resume.md
-     - github.md, the profile README
-     - the public GitHub account Harish-Naruto, read on 9 November 2026
-       (repository READMEs, languages, homepage links, push dates)
-
-   >>> FILL THESE IN <<<
-   Values written as {{like_this}} are facts no source could supply. Search
-   for "{{". Until a value is replaced the UI hides or disables whatever
-   depends on it, so the page never ships a dead link or a made up claim.
-   =========================================================================== */
-
 export const PLACEHOLDER = /^\{\{.*\}\}$/;
 export const isUnset = (v) => typeof v === "string" && PLACEHOLDER.test(v);
 
@@ -34,44 +19,23 @@ export const person = {
      terminal prints. */
   host: "harish.dev",
 
-  /* Drop a PDF at public/harish-narote-resume.pdf and set this to
-     "/harish-narote-resume.pdf". Until then the control renders disabled
-     and the resume view offers email instead. */
   resumePdf: "/harish_s_Resume.pdf",
 
-  /* Drop a clear, well lit headshot at public/harish-narote.jpg and set this
-     to "/harish-narote.jpg". While it holds the placeholder the entry screen
-     renders the name and availability without a portrait, rather than a
-     broken image. The GitHub avatar is deliberately not the fallback: it is
-     a backlit silhouette, which is fine as a profile picture and useless as
-     the first picture of you a stranger sees. */
   photo: "{{headshot_path}}",
 
   /* Shown by the `contact` command, the status panel and the FAQ. */
   availability: "Open to backend and distributed systems work.",
   openTo: "backend and distributed systems work",
 
-  /* Stated on the entry screen. This used to live only in FAQ answer 01,
-     behind a command and an accordion, which is three decisions deep for
-     the two facts every recruiter needs first: what you want, and when you
-     are free. Both lines go stale on a known date, so they name it. */
   availabilityNow: "Available for backend internships and part time roles",
   availabilityNext: "Full time from 2027, when the B.E. completes",
 
-  /* The about page opens with this. Two short paragraphs in the first
-     person, because every other block on that page is a readout, and a
-     reader should meet a person somewhere before meeting a process table. */
   bio: [
     "I am Harish, a Computer Engineering student in Pune and an intern at PTC. The work I reach for is the kind with more than one thing happening at once: a service several callers write to, a pipeline that has to keep its promises while one dependency is slow.",
     "Most of what I build is Go, most of what I compete in is C++, and the part I enjoy most comes before either of them, deciding where the boundary goes and what it is allowed to let through. Outside the degree I run the algorithms track for my college coding club, which has taught me more about explaining a design than building one ever did.",
   ],
 };
 
-/* ---------------------------------------------------------------------------
-   WHAT IS HAPPENING NOW
-   The `now` command. Everything here has a date attached, because a page
-   that says "currently" without one is a page that was true once.
-   --------------------------------------------------------------------------- */
 export const current = {
   org: "PTC",
   title: "Intern",
@@ -106,12 +70,6 @@ export const learning = [
   },
 ];
 
-/* ---------------------------------------------------------------------------
-   HERO
-   B5: the heading breaks where the thought breaks, and is capped at 680px.
-   A4: exactly one primary action above the fold. GitHub lives in the nav and
-   in the terminal, so it never competes with it.
-   --------------------------------------------------------------------------- */
 export const hero = {
   headingLines: ["Systems that stay correct", "when everyone writes at once"],
   sub: "I am a Computer Engineering student in Pune, interning at PTC since July 2026. Go and gRPC carry most of what I build: a DAG workflow engine that streams work to stateless workers, a Snowflake ID service, a mutex guarded game server, a CRDT editor. C++ is where I compete.",
@@ -167,11 +125,6 @@ export const method = [
    shape of its own. Re-exported here so every view keeps one import. */
 export { projects } from "./projects.js";
 
-/* ---------------------------------------------------------------------------
-   EXPERIENCE
-   Newest first. The PTC internship is industry work in a different register
-   from the rest of this site, so it says plainly what it was.
-   --------------------------------------------------------------------------- */
 export const experience = [
   {
     org: "PTC",
@@ -181,9 +134,6 @@ export const experience = [
        been running instead of carrying a number that goes stale. */
     started: "2026-07",
     unit: "ptc.service",
-    /* The bullets, as short as they go without becoming untrue. The
-       timeline prints these; the now page keeps the full sentences. A page
-       about shape should not also be the page about detail. */
     tasks: [
       "MCP test generation",
       "context server isolation",
@@ -214,14 +164,6 @@ export const experience = [
   },
 ];
 
-/* The institution is deliberately absent, and should stay absent. This site
-   is meant to outlast the degree: naming a college dates the whole page to
-   one chapter, and a reader who wants it can ask. The qualification, the
-   grade and the dates are the parts that keep their meaning afterwards.
-
-   There is no `school` or `shortSchool` field, so nothing can print one by
-   accident. The Person schema on the entry screen carries no alumniOf for
-   the same reason. */
 export const education = {
   degree: "B.E. in Computer Engineering",
   location: "Pune, India",
@@ -231,32 +173,6 @@ export const education = {
   started: "2023-08",
 };
 
-/* ---------------------------------------------------------------------------
-   SKILLS
-
-   Twenty five, down from forty seven, on one rule: every row has to be
-   backed by a project on this site, by the PTC internship, or by the
-   contests. Nothing here is listed because it was once installed.
-
-   What went, and why it was costing more than it earned:
-
-     Git, Linux, pnpm, Turborepo    every engineer has these. Listing them
-                                    invites the reader to assume the rest of
-                                    the list is padded to the same standard.
-     the CS fundamentals group      data structures and operating systems are
-                                    coursework, not a stack. On a page headed
-                                    `stack` they read as a student filling
-                                    space. The C++ and contests row says the
-                                    same thing and says it with a rating.
-     JavaScript, SQL, REST APIs     subsumed by TypeScript, PostgreSQL and
-                                    the services already listed.
-     MySQL, GORM, Cloudflare,       no project here is built on them, so a
-     Vite, Tailwind, TanStack,      reader has nothing to check them against.
-     Zustand, Node.js, MinIO, Make
-
-   A shorter list that every line can defend is a stronger claim than a long
-   one where the reader has to guess which half is real.
-   --------------------------------------------------------------------------- */
 export const skills = [
   { group: "Languages", items: ["Go", "C++", "TypeScript", "Bash"] },
   {
@@ -275,30 +191,6 @@ export const skills = [
   { group: "Frontend", items: ["React", "Next.js"] },
 ];
 
-/* ---------------------------------------------------------------------------
-   STACK EVIDENCE
-
-   The `stack` view is a process table, and a process table is only worth
-   reading if every row can say where it came from. Most rows answer that on
-   their own: lib/stack.js reads projects[].stack, so "used in 01, 02 and 03"
-   is computed rather than claimed.
-
-   Two kinds of evidence are not in any project's stack array and cannot be
-   derived, so they are stated here instead of being guessed at:
-
-     dayJob    the PTC internship, which is the only thing on this site
-               happening right now. These come from current.bullets.
-     contests  the competitive programming, which lives on CodeChef and
-               LeetCode rather than in a repository.
-
-   A technology in neither list and in no project simply reads as idle. That
-   is the honest answer for something known but not shown, and it is better
-   than a bar chart implying an even spread across forty seven items.
-
-   `alias` reconciles the two vocabularies: a project names the exact library
-   it imports, while the skills list names the category a reader is scanning
-   for. Without it Gorilla WebSocket and Makefile would read as idle.
-   --------------------------------------------------------------------------- */
 export const stackEvidence = {
   dayJob: ["Playwright", "Allure", "GitLab CI/CD", "MCP", "Bash", "TypeScript"],
   contests: ["C++"],
@@ -307,12 +199,6 @@ export const stackEvidence = {
   },
 };
 
-/* ---------------------------------------------------------------------------
-   FAQ
-   Grounded in the resume, github.md and the public repositories. Anything
-   that cannot be answered honestly is left out rather than published with a
-   placeholder showing, and the schema generator skips unanswered entries.
-   --------------------------------------------------------------------------- */
 export const faq = [
   {
     q: "What kind of roles are you looking for?",
@@ -368,23 +254,6 @@ export const seo = {
   title: "Harish Narote · Backend and distributed systems developer",
   description:
     "Computer Engineering student in Pune writing Go and C++, interning at PTC since July 2026. A DAG workflow engine over gRPC, a Snowflake ID service, a mutex guarded game server, CRDT collaboration. The whole site is a terminal: type a command to read it.",
-  /* ---- the one origin ----
-     Every canonical tag, every og:url and every entry in dist/sitemap.xml is
-     built from this. It used to be written out twice, here and again in
-     scripts/postbuild.mjs, and the two had already drifted: the sitemap said
-     /portfolio/work while the canonical said /work. Both read this now, so
-     when the site lands somewhere real this is the only line to change.
-
-     Two things to know when that happens:
-
-       A deploy under a path, like a GitHub Pages project site at
-       /portfolio/, also needs `base: "/portfolio/"` in vite.config.js. There
-       is no base set today, so the built assets are referenced from the root
-       and would 404 one directory up. A root domain on Vercel or Netlify,
-       which is what vercel.json is set up for, needs nothing but this line.
-
-       SITE_ORIGIN overrides it at build time for preview deployments, where
-       the address is genuinely different and should not be committed. */
   url: "https://harish-naruto.github.io/portfolio/",
 };
 

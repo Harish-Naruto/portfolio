@@ -7,30 +7,6 @@ import { buildStackRows, summarise, SORTS, STATE_CODE } from "../lib/stack";
 import { projects, current, education } from "../data/site";
 import github from "../data/github.json";
 
-/* ===========================================================================
-   STACK  "/stack"
-
-   htop, as closely as a web page can hold it.
-
-   The old view was a wall of chips, and said so in its own comment: nothing
-   in a chip says how much of it someone has actually written. This prints a
-   process table instead, where every row has to name where it came from.
-
-   It is built the way terminal output is built, out of characters rather
-   than boxes: fixed column widths reached with padEnd, bars drawn with the
-   pipe character, and the whole panel inside one horizontal scroller. That
-   is also why it needs no responsive layout. A terminal does not reflow at
-   390px, it scrolls sideways, and the Line component in Printout already
-   handles narrow screens the same way.
-
-   The meters are what GitHub counts, which is bytes. The table is what the
-   work is built on, which is projects and a day job. Those disagree, and
-   the note between them is the point.
-   =========================================================================== */
-
-/* Column widths, in characters. The header, the rows and the dividers all
-   read from this, so a column cannot drift out of alignment with its own
-   heading. COMMAND takes the remainder, as it does in htop. */
 const COL = { pid: 5, user: 8, state: 2, proj: 5, group: 10, where: 20 };
 
 /* htop's meter: a label, then a bracket holding a bar and, inside the same
@@ -46,9 +22,6 @@ function Meter({ label, share, caption, index, lit, tone = "text-accent" }) {
      was given, so the bar is driven by the same value the reader sees. */
   const shown = useCounter(String(share), { duration: 760, delay: 200 + index * 80 });
   const value = Number.parseFloat(shown) || 0;
-  /* The fill is measured across the whole bracket, not across the part left
-     over after the figure. htop draws the bar the full width and prints the
-     number over its right hand end, so a meter at half reads as half. */
   const filled = Math.max(0, Math.min(BAR - PCT, Math.round((BAR * value) / 100)));
 
   return (
@@ -77,10 +50,6 @@ function Row({ row, index, lit }) {
       className={`${stagger(index, lit).className} group block hover:bg-surface-2`}
     >
       <span className="text-ink-dim">{padStart(row.pid, COL.pid)}</span>
-      {/* USER is always harish and GROUP repeats what COMMAND already tells
-          a reader. Both earn their place on a wide screen, where htop would
-          show them, and both are dropped on a phone so the technology names
-          are on screen rather than two swipes to the right. */}
       <span className="hidden text-ink-dim sm:inline"> {pad("harish", COL.user)}</span>
       <span className="sm:hidden"> </span>
       <span className={row.state === "running" ? "text-good" : "text-ink-muted"}>
@@ -90,9 +59,6 @@ function Row({ row, index, lit }) {
       <span className="text-ink-dim">{" ".repeat(COL.proj - 2)}</span>
       <span className="hidden text-ink-dim sm:inline">{pad(row.group, COL.group)}</span>
 
-      {/* The ids link to the case study, so a claim on this page is one click
-          from the thing behind it. The run is padded to the column width by
-          hand, because a link cannot carry the trailing spaces itself. */}
       <span>
         {row.projectIds.map((id, i) => {
           const project = projects.find((p) => p.id === id);
@@ -125,9 +91,6 @@ function Row({ row, index, lit }) {
   );
 }
 
-/* Keyed on the sort by the parent, so re-sorting remounts this and the table
-   prints itself again. A redraw on re-sort is what the screen this imitates
-   actually does. */
 function ProcessTable({ rows }) {
   const lit = useStagger(rows.length, { step: 18, delay: 160, cap: 20 });
 

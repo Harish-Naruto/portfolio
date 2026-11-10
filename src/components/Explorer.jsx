@@ -5,9 +5,6 @@ import { Button, Chip, Wip } from "./primitives";
 import { useStagger } from "../hooks/useTyped";
 import { projects } from "../data/site";
 
-/* The preview is its own component so a `key` can remount it. Picking a file
-   then has to print the result, the way running a command does, instead of
-   swapping one page of text for another in a single frame. */
 function Preview({ project }) {
   const lit = useStagger(5, { step: 70, delay: 40 });
 
@@ -22,9 +19,6 @@ function Preview({ project }) {
           <span>
             {project.year} · {project.role}
           </span>
-          {/* Not the accent here. The line it sits on is already accent, so
-              an accent badge would read as more of the same sentence rather
-              than as a separate fact about the project. */}
           {project.wip ? <Wip className="!text-ink" /> : null}
         </p>
       </div>
@@ -40,9 +34,6 @@ function Preview({ project }) {
             className="w-full rounded-lg border border-line"
           />
         ) : (
-          /* Compact: the walkthrough runs, but the controls and the closing
-             caption stay on the case study. A preview should make you want
-             to open the thing, not replace it. */
           <ArchFlow key={project.slug} arch={project.arch} label="Data path" compact />
         )}
       </div>
@@ -77,12 +68,6 @@ function Preview({ project }) {
   );
 }
 
-/* ---------------------------------------------------------------------------
-   THE EXPLORER
-   Two ways into the same place: click a file here, or type `open 03` in the
-   shell below. The panes flow rather than scrolling internally, so the one
-   scrolling surface on screen stays the shell's own viewport.
-   --------------------------------------------------------------------------- */
 export default function Explorer() {
   const entries = useMemo(
     () =>
@@ -105,10 +90,6 @@ export default function Explorer() {
   const active = entries.find((e) => e.key === activeKey) || entries[0];
   const project = active.project;
 
-  /* One cursor for the list, placed where the selected row's slot is, rather
-     than a marker per row switching on and off. Measured after layout for
-     the same reason the command flight is measured: the row heights come
-     from the type, not from a number kept in sync by hand. */
   useLayoutEffect(() => {
     const list = listRef.current;
     const slot = list?.querySelector('[data-cursor-slot][data-on="true"]');
@@ -121,12 +102,6 @@ export default function Explorer() {
 
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-surface">
-      {/* grid-cols-1 rather than the implicit track. An implicit column is
-          auto sized, so below lg the tree took the width of its longest
-          file name and the panel clipped the overhang: names were cut mid
-          word and the match counter disappeared off the edge. A
-          minmax(0, 1fr) track is what lets the truncation below do its
-          job. */}
       <div className="grid grid-cols-1 lg:grid-cols-[304px_1fr]">
         {/* ---------- tree ---------- */}
         <nav aria-label="Project files" className="flex flex-col bg-canvas">
@@ -180,9 +155,6 @@ export default function Explorer() {
                       : "text-ink-muted hover:bg-surface hover:text-ink")
                   }
                 >
-                  {/* Holds the cursor's place in the row. The cursor itself
-                      is one element for the whole list, so it can travel
-                      between rows rather than blink from one to the next. */}
                   <span
                     data-cursor-slot="true"
                     data-on={on ? "true" : "false"}
@@ -195,11 +167,6 @@ export default function Explorer() {
                   {/* min-w-0: a flex item will not shrink below its own
                       content without it, and truncate needs the shrink. */}
                   <span className="min-w-0 truncate">{entry.label}</span>
-                  {/* An asterisk, which is what a file manager puts against
-                      something unsaved and what git puts against a dirty
-                      tree. The bracket form would not fit the row and would
-                      compete with the cursor for the eye; the full words are
-                      on the page this row opens. */}
                   {entry.project.wip ? (
                     <span className="ml-auto shrink-0 pl-100 text-accent" title="Still being built">
                       <span aria-hidden="true">*</span>

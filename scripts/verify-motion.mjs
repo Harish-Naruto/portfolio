@@ -1,19 +1,7 @@
-/* ---------------------------------------------------------------------------
-   Behaviour checks that a screenshot cannot prove.
-     B7   output arrives progressively, and only transform and opacity move
-     B7   reduced motion shows everything at once, with no movement
-     B11  the tagline lights one word at a time, in reading order
-     ---  typed text is typed, and the caret leaves when the typing is done
-   Run: node scripts/verify-motion.mjs [baseURL]
-   --------------------------------------------------------------------------- */
-
 import { chromium } from "playwright";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/* The expected copy is read from the data rather than written out here.
-   Hard-coding a phrase from the headline meant that rewriting the headline
-   broke a motion check, which is a false alarm about the wrong thing. */
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { hero } = await import(pathToFileURL(resolve(root, "src/data/site.js")).href);
 const HEADLINE = hero.headingLines.join(" ");
@@ -42,9 +30,6 @@ const INTRO_DONE = () => {
 
   const total = await page.$$eval("[data-lit]", (els) => els.length);
   const samples = [];
-  /* The tagline waits 1100ms and then lights a word every 90ms, so nineteen
-     words need about 2.8 seconds. Ten samples covered 2.3 of them and
-     reported the last two words as never arriving. */
   for (let i = 0; i < 16; i += 1) {
     samples.push(
       await page.$$eval("[data-lit]", (els) => els.filter((e) => e.dataset.lit === "true").length)
@@ -168,9 +153,6 @@ const INTRO_DONE = () => {
   const gradients = await page.$$eval("body *", (els) =>
     els
       .filter((el) => {
-        /* B5 allows exactly one: the white to grey on hero heading text,
-           which is clipped to the glyphs and is not a background anyone
-           sees as a background. */
         if (el.classList.contains("hero-gradient-text")) return false;
         for (const pseudo of [null, "::before", "::after"]) {
           const image = getComputedStyle(el, pseudo).backgroundImage;
@@ -235,11 +217,6 @@ const INTRO_DONE = () => {
   await context.close();
 }
 
-/* ---------- the pipeline runs, the screen repaints, the cursor travels ----
-   None of this shows up in a screenshot: a still frame of the diagram looks
-   the same whether the stages arrived in order or all at once. Each one is
-   sampled while it is happening instead.
-   -------------------------------------------------------------------------- */
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.addInitScript(INTRO_DONE);
@@ -263,16 +240,10 @@ const INTRO_DONE = () => {
   await run("open 01");
   const timeline = await page.evaluate(async () => {
     const out = [];
-    /* The walk is a 420ms lead-in plus 820ms a stage, so five stages take
-       about 4.5 seconds. Sampling for only two of them used to catch the
-       diagram half drawn and report it as a failure to finish. */
     for (let i = 0; i < 40; i += 1) {
       await new Promise((r) => setTimeout(r, 140));
       const wipe = document.querySelector(".screen-wipe");
       out.push({
-        /* Counting nodes rather than stages: a stage that fans out lights
-           all of its boxes at once, so the count climbs in steps of more
-           than one and the sequence is still monotonic. */
         lit: [...document.querySelectorAll(".arch-node")].filter(
           (e) => Number(getComputedStyle(e).opacity) > 0.9
         ).length,
@@ -286,10 +257,6 @@ const INTRO_DONE = () => {
 
   const lit = timeline.map((s) => s.lit);
   const total = Math.max(...lit);
-  /* Counting partly lit samples, not just the first and last. A diagram
-     that jumps straight from none to all still starts at 0 and ends at
-     total, so "the first sample is not finished" proves nothing: what
-     makes it a walk is being caught part way through, more than once. */
   const partway = new Set(lit.filter((n) => n > 0 && n < total));
   check(
     "the pipeline walks stage by stage",
@@ -306,10 +273,6 @@ const INTRO_DONE = () => {
     `covered for ${timeline.filter((s) => s.covering).length} of ${timeline.length} samples`
   );
 
-  /* The tree cursor is one element moved to the row you picked. If it were
-     still a marker per row it would arrive without passing through
-     anything in between, so the check is that it has intermediate
-     positions at all. */
   await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });
   await page.waitForTimeout(700);
   const travel = await page.evaluate(async () => {

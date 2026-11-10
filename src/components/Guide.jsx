@@ -44,12 +44,6 @@ const PANELS = [
   ],
 ];
 
-/* ---------------------------------------------------------------------------
-   GUIDE
-   A dialogue box in the register of a game tutorial: text types itself out,
-   and the same key both finishes the line and moves to the next panel.
-   Shown once, then only on request.
-   --------------------------------------------------------------------------- */
 export default function Guide({ onClose }) {
   const [panel, setPanel] = useState(0);
   const [instant, setInstant] = useState(false);
@@ -152,9 +146,6 @@ export default function Guide({ onClose }) {
               "active:scale-[0.98] active:duration-200"
             }
           >
-            {/* The label never changes. Pressing it while the text is still
-                arriving finishes the line, exactly as the first press does in
-                the games this borrows from. */}
             {last ? "got it" : "next"}
             {last ? null : <CaretRight size={13} weight="bold" aria-hidden="true" />}
           </button>

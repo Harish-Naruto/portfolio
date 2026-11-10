@@ -1,18 +1,5 @@
 import { useEffect } from "react";
 
-/* ---------------------------------------------------------------------------
-   DUNST
-
-   The notification daemon. A desktop tells you when something happened
-   somewhere you were not looking, and this interface had nowhere to say so:
-   `theme` changed six things at once with no word about what it had done,
-   and a window you focused with the keyboard gave no sign it had moved.
-
-   One stack, bottom right, newest at the bottom, each card gone after a few
-   seconds. Not an alert: these are confirmations of things the visitor just
-   did, so they are announced politely and never steal focus.
-   --------------------------------------------------------------------------- */
-
 const LIFE_MS = 3600;
 
 function Notice({ notice, onDone }) {
@@ -35,9 +22,6 @@ export default function Notifications({ notices, onDismiss }) {
   if (!notices.length) return null;
 
   return (
-    /* aria-live rather than role="alert": these confirm something the
-       visitor just asked for, so they are read after whatever the action
-       itself announced rather than cutting across it. */
     <ul
       aria-live="polite"
       aria-label="Notifications"

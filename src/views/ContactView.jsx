@@ -61,9 +61,6 @@ export default function ContactView() {
           <Line tone="head">Tell me what you are building,</Line>
           <Line tone="head">and which part of it keeps breaking.</Line>
           <Blank />
-          {/* The availability line is a fact from site.js; the sentence
-              after it is the same either way, because "email me" does not
-              stop being true when the first half is unset. */}
           <Line tone="dim">
             {isUnset(person.openTo) ? "" : `Open to ${person.openTo}. `}
             Email is the fastest way to reach me, and anything that arrives
@@ -88,16 +85,6 @@ export default function ContactView() {
                 <span className="font-mono caption-5 uppercase tracking-[0.14em] text-ink-dim">
                   {label}
                 </span>
-                {/* break-all rather than truncate. The card is unchanged in
-                    every other respect; this is the one value on the page
-                    that has to survive a 390px screen intact, and `truncate`
-                    was cutting it off mid address:
-
-                      harishnarote7@gmail.com -> harishnarote7@gmai...
-
-                    The whole page exists to hand over that address. It wraps
-                    to a second line on a narrow screen now, which costs the
-                    card a few pixels of height and nothing else. */}
                 <span className="break-all font-mono body-6 text-ink">{value}</span>
               </span>
               {/* Up and to the right, because that is where the link goes */}

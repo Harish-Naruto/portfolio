@@ -5,12 +5,6 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(root, "dist");
 
-/* ---------------------------------------------------------------------------
-   GitHub Pages serves 404.html for any path it cannot resolve. Making it a
-   copy of index.html lets the client router take over, so /projects/... works
-   on a cold load without a redirect hack and without changing the URL.
-   Vercel and Netlify use their own rewrite files, written below.
-   --------------------------------------------------------------------------- */
 if (existsSync(resolve(dist, "index.html"))) {
   copyFileSync(resolve(dist, "index.html"), resolve(dist, "404.html"));
   console.log("postbuild: dist/404.html written");
@@ -27,17 +21,6 @@ const { projects, seo } = await import(
   (await import("node:url")).pathToFileURL(resolve(root, "src/data/site.js")).href
 );
 
-/* ---- one origin ----
-   This used to be its own string here, written out a second time, and it had
-   already drifted from the one the app renders canonical tags with: the
-   sitemap said /portfolio/work and the canonical said /work. A sitemap and a
-   canonical tag disagreeing about a page's address is worse than either
-   being wrong on its own, because each is telling a crawler the other is
-   mistaken.
-
-   So there is one value now, `seo.url` in src/data/site.js, and both sides
-   read it. SITE_ORIGIN still overrides it for a preview deployment, where
-   the address genuinely is different and should not be committed. */
 const ORIGIN = (process.env.SITE_ORIGIN || seo.url).replace(/\/+$/, "");
 
 const routes = [
@@ -69,4 +52,3 @@ const sitemap =
 
 writeFileSync(resolve(dist, "sitemap.xml"), sitemap);
 console.log("postbuild: dist/sitemap.xml written");
-

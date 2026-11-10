@@ -4,6 +4,7 @@ import { Printout, Line, Blank, View } from "../components/Printout";
 import { useStagger } from "../hooks/useTyped";
 import { person, education, experience, current, tagline, method, stats } from "../data/site";
 import github from "../data/github.json";
+import { asset } from "../lib/asset";
 
 /* Months between the start of the degree and now, as a terminal uptime. */
 function studyUptime() {
@@ -37,12 +38,6 @@ function Spec({ label, children }) {
   );
 }
 
-/* ---------------------------------------------------------------------------
-   ABOUT  "/about"
-   Laid out the way neofetch prints: the picture on the left, the machine's
-   specification on the right, the palette underneath. Every row is a real
-   fact read from site.js or from the dated GitHub snapshot.
-   --------------------------------------------------------------------------- */
 export default function AboutView() {
   const words = tagline.flatMap((line) => line.split(" "));
   const lit = useStagger(words.length, { step: 90, delay: 1100, cap: 40 });
@@ -61,7 +56,7 @@ export default function AboutView() {
         <Printout step={60}>
           <div className="flex flex-col gap-300 sm:flex-row sm:gap-400">
             <img
-              src={github.avatar}
+              src={asset(github.avatar)}
               alt={`${person.name}, from his GitHub profile`}
               width="160"
               height="160"
@@ -105,11 +100,6 @@ export default function AboutView() {
           </div>
         </Printout>
 
-        {/* ---------- who that is, in the first person ----------
-            Everything else on this page is a readout: a specification, a
-            byte count, a process. None of them says what the person behind
-            them is like to work with, and a page headed "about" that never
-            uses the word I is a page that answered the wrong question. */}
         <Printout numbered={false} step={90} delay={260} className="max-w-prose gap-200">
           {person.bio.map((paragraph) => (
             <p key={paragraph} className="m-0 body-3 text-ink-muted">
@@ -179,10 +169,6 @@ export default function AboutView() {
           </ol>
         </div>
 
-        {/* Derived, not counted by hand. The block above prints a heading,
-            one row per language and two closing lines, so a language
-            appearing or leaving the GitHub snapshot used to collide this
-            number with the one before it. */}
         <Printout start={5 + github.languages.length} delay={400}>
           <Line tone="dim">
             {"Next: "}

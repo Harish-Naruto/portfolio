@@ -1,10 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Design system audit.
-   Mechanically checks the rules in skills/SKILL.md that can be checked
-   mechanically, so "follows the skill" is a test result and not a claim.
-   Run: node scripts/audit.mjs
-   --------------------------------------------------------------------------- */
-
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve, dirname, extname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -135,9 +128,6 @@ const pushProse = (value, path) => {
   }
 };
 
-/* Every export carrying prose. `current` and `learning` are listed because
-   the `now` view is as much copy as any other page, and an unlinted export
-   is the one that eventually ships a hyphen or a stale placeholder. */
 for (const key of ["hero", "tagline", "current", "learning", "method", "projects",
                    "experience", "education", "faq", "seo", "stats", "person"]) {
   pushProse(site[key], key);

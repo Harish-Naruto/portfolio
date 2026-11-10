@@ -1,19 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { complete } from "../lib/commands";
 
-/* ---------------------------------------------------------------------------
-   THE SCRATCHPAD
-
-   Hyprland's special workspace, and the quake terminal before it: one window
-   that is not on any desktop until you call it, and goes away again the
-   moment you are done. Alt+` both ways.
-
-   It is the same command engine as the bar at the bottom, so this is not a
-   second way to do something, it is the same way without crossing the
-   screen to reach it. Running something closes it, because a scratchpad that
-   stays open after it has done its job is just a window.
-   --------------------------------------------------------------------------- */
-
 export default function Scratchpad({ onRun, onClose }) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);

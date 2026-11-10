@@ -6,32 +6,8 @@ import { useStagger, stagger } from "../hooks/useTyped";
 import { current, person } from "../data/site";
 import { panes, session, readOn } from "../lib/now";
 
-/* ===========================================================================
-   NOW  "/now"
-
-   A tmux session. Two panes, a status line, and nothing else.
-
-   The page this replaced restated the internship at length, which
-   `timeline` already covers, and carried no date at all. It is now the
-   short forms only, side by side, with the one stamp that lets a reader
-   check whether any of it is still true.
-
-   The pane name sits in the top border rather than above it, which is
-   where tmux puts it, and is the detail that makes two bordered boxes read
-   as a session instead of as two cards.
-   =========================================================================== */
-
 function Pane({ pane, offset, lit }) {
   return (
-    /* `group` so the label and the rows can answer to a hover anywhere on
-       the pane. In tmux the active pane is the one with focus, so a pane
-       lighting up under the pointer is the behaviour, not decoration. */
-    /* Both panes start neutral. One of them used to be drawn accent from
-       the first frame because tmux always has an active pane, but a pane
-       that is lit before the pointer has been anywhere reads as a hover
-       that got stuck, and it left nothing for an actual hover to say. The
-       attached window is still named in the status line, which is a mark
-       in text rather than a glow and cannot be mistaken for a state. */
     <section
       className={
         "group relative min-w-0 flex-1 border border-line bg-surface px-200 pb-200 pt-300 " +
@@ -56,10 +32,6 @@ function Pane({ pane, offset, lit }) {
             <p className="m-0 pb-75 text-ink-dim">{group.sub}</p>
 
             {group.items.map((item, i) => (
-              /* Per row, so the thing under the pointer is the thing that
-                 answers rather than the whole pane lighting at once. The
-                 marker steps right the way a cursor does; the text it
-                 belongs to comes up a shade with it. */
               <div
                 key={item}
                 {...stagger(offset + i, lit)}
@@ -116,11 +88,6 @@ export default function NowView() {
             ))}
           </div>
 
-          {/* The status line. One bar across the foot of the session, the
-              host on the left and the date on the right, which is the shape
-              every tmux config starts from. It is also where the freshness
-              stamp belongs: in a terminal, that line is where you look to
-              find out what you are attached to. */}
           <p className="m-0 flex flex-wrap items-center gap-100 bg-accent px-200 py-25 text-canvas">
             <span className="font-bold">{`[${session}]`}</span>
             {list.map((pane) => (

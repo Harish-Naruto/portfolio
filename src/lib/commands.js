@@ -1,13 +1,3 @@
-/* ===========================================================================
-   THE COMMAND REGISTRY
-
-   The terminal is the navigation, so a command resolves to a route and the
-   router renders the view. That keeps every destination shareable as a URL
-   and reachable by typing, with one source of truth for both.
-
-   Pure functions only. No DOM, no React.
-   =========================================================================== */
-
 import { projects, person, isUnset } from "../data/site";
 
 export const COMMANDS = [
@@ -28,20 +18,19 @@ export const COMMANDS = [
 
 export const COMMAND_NAMES = COMMANDS.map((c) => c.name);
 
-/* Shown under the input. Ordered the way a stranger would want them, not
-   alphabetically. */
 export const SUGGESTED = [
-  "help",
+  "work",
+  "contact",
+  "resume",
   "about",
   "now",
-  "work",
   "open 01",
   "stack",
   "timeline",
   "faq",
-  "contact",
-  "theme",
   "guide",
+  "theme",
+  "help",
 ];
 
 const ALIASES = {
@@ -80,17 +69,6 @@ const ALIASES = {
   cd: "clear",
   exit: "clear",
 
-  /* ---- the machine the terminal is running on ----
-     The shell is now a window on a desktop, and a visitor who recognises
-     that desktop will try the commands they use on their own. Each one below
-     resolves to the page that already answers it, so none of them is a joke
-     that prints a fake result: `htop` goes to the process table the stack
-     page actually is, `pacman` goes to the same list of what is installed,
-     and `neofetch` goes to the page that says who the machine belongs to.
-
-     These stay out of COMMANDS on purpose. `help` lists what a stranger
-     needs; this is what someone who already knows will reach for, and a
-     help screen with thirty entries serves neither. */
   neofetch: "about",
   fastfetch: "about",
   uname: "about",
@@ -123,12 +101,6 @@ export function findProject(key) {
   );
 }
 
-/**
- * Turns typed text into something the shell can act on.
- * @returns {{kind: "route", to: string, command: string}
- *         | {kind: "action", action: string, command: string}
- *         | {kind: "error", message: string, hint: string}}
- */
 export function resolveCommand(input) {
   const raw = String(input || "").trim();
   if (!raw) return { kind: "error", message: "", hint: "" };
@@ -143,18 +115,6 @@ export function resolveCommand(input) {
   let name = parts[0];
   const arg = parts[1] || "";
 
-  /* ---- man <topic> ----
-     Worth handling properly now that the faq is literally a man page, with
-     a NAME, a SYNOPSIS and a SEE ALSO. `man` on its own is still the command
-     list, which is what a bare `man` with no page is closest to; `man intro`
-     is the guide, because intro(1) is the real page that introduces a system
-     to someone who has not used it; and `man harish` is the faq, because
-     that is the manual the faq prints a running head for.
-
-     Anything else is looked up as a command, so `man stack` opens the stack
-     page: a visitor who types that is asking what `stack` does, and the page
-     is the answer. Resolved before the alias table, because `man` is in it
-     and the argument is what decides where this goes. */
   if (name === "man") {
     if (!arg) return { kind: "route", to: "/help", command: "man" };
     if (arg === "intro" || arg === "guide") {
@@ -230,12 +190,6 @@ export function commandForPath(pathname) {
   return `cat ${pathname}`;
 }
 
-/* What a screen reader is told once a command has landed.
-
-   The whole interface is one region that swaps its contents, so nothing in
-   the page moves focus and nothing announces itself. Sighted visitors watch
-   the result print; everyone else got silence. This is the sentence the
-   shell reads out instead: the command, then what it produced. */
 export function announceForPath(pathname) {
   if (pathname === "/") return "Entry screen. Type a command, then press Enter.";
 

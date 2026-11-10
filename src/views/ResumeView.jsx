@@ -3,6 +3,7 @@ import Seo from "../components/Seo";
 import { Printout, Line, Blank, View } from "../components/Printout";
 import { Button } from "../components/primitives";
 import { person, isUnset } from "../data/site";
+import { asset } from "../lib/asset";
 
 export default function ResumeView() {
   const unset = isUnset(person.resumePdf);
@@ -16,17 +17,8 @@ export default function ResumeView() {
         noindex={unset}
       />
       <View title="resume" className="flex flex-col gap-400">
-        {/* Each branch is its own Printout rather than a fragment inside a
-            shared one. Children.toArray does not look through a fragment,
-            so the four lines counted as one child: they arrived together
-            instead of printing, and the gutter numbered the block 1. */}
         {unset ? (
           <Printout className="gap-0">
-            {/* The real error, in the words the real program uses. "no PDF
-                published yet" is a sentence a website writes; a shell that
-                cannot find a file says so in one line and gets out of the
-                way, and the recovery underneath is more useful than the
-                apology was. */}
             <Line tone="dim">$ cat ~/resume.pdf</Line>
             <Line tone="bad">cat: /home/harish/resume.pdf: No such file or directory</Line>
             <Blank />
@@ -63,7 +55,7 @@ export default function ResumeView() {
           {unset ? (
             <Button href={`mailto:${person.email}`}>Ask for a copy by email</Button>
           ) : (
-            <Button href={person.resumePdf}>Download the PDF</Button>
+            <Button href={asset(person.resumePdf)}>Download the PDF</Button>
           )}
         </Printout>
       </View>

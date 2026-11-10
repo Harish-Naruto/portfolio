@@ -4,27 +4,6 @@ import github from "../data/github.json";
 import { prefersReducedMotion } from "../hooks/useTyped";
 import { CELL, Life, Pipes, SKINS } from "../lib/wallpaper";
 
-/* ---------------------------------------------------------------------------
-   THE DESKTOP
-
-   What the terminal is running on. Blur over a flat canvas is a slightly
-   different flat canvas, so this is the something that makes the glass worth
-   paying for.
-
-   Four layers, all flat fills from B4's list, so nothing here is a gradient:
-
-     1. the canvas itself
-     2. Conway's Life, on the grid the static dots used to draw. The
-        wallpaper is a computation rather than a picture of one, which is the
-        same standard every number on this site already meets.
-     3. the silhouette and the ghost log, the texture a reader notices
-     4. pipes, but only once nobody has touched anything for three minutes
-
-   Fixed and inert: never scrolls, never takes a click, hidden from assistive
-   technology, and unselectable, because every fact printed on it is already
-   printed somewhere a screen reader can reach.
-   --------------------------------------------------------------------------- */
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (iso) => {
   const [y, m] = iso.split("-");
@@ -55,11 +34,6 @@ const STEP_MS = 240;      // one generation
 const IDLE_MS = 180000;   // three minutes before the pipes come out
 const PIPE_MS = 90;       // one cell of pipe
 
-/* Straight off B4's dark list, which the static dot grid this replaces was
-   not: that used #383838, a value I had invented. A dead cell is the quiet
-   surface, a live one the top of the list, and nothing here is ever the
-   accent. Reading the accent off the document would put a saturated colour
-   behind running text at whatever opacity the glass happened to be. */
 const DEAD = "#272727";
 const LIVE = "#313131";
 const PIPE = "#313131";
@@ -69,9 +43,6 @@ export default function Desktop({ skin = "amber", generation = 0 }) {
   const pipeCanvas = useRef(null);
   const pointer = useRef({ x: -9999, y: -9999, on: false });
 
-  /* `generation` is a counter the shell increments whenever it wants the
-     field stirred: a command run, a theme change. Held in a ref so the
-     effect below does not tear the simulation down to read it. */
   const stir = useRef(generation);
   stir.current = generation;
 
@@ -83,9 +54,6 @@ export default function Desktop({ skin = "amber", generation = 0 }) {
     const pipeEl = pipeCanvas.current;
     if (!canvas || !pipeEl) return undefined;
 
-    /* Below md the glass goes opaque, so the only wallpaper anyone sees is
-       the 16px gutter around the windows. Running a simulation to fill it
-       would be work done to be invisible. */
     const small = window.matchMedia("(max-width: 767px)");
     const reduced = prefersReducedMotion();
 
@@ -142,10 +110,6 @@ export default function Desktop({ skin = "amber", generation = 0 }) {
           const i = y * cols + x;
           const alive = cur[i] === 1;
 
-          /* The pointer lights the cells under it. This is the only part of
-             the wallpaper that moves independently of the simulation, and it
-             is what makes the glass read as glass: the thing behind the
-             window reacts to you while the thing in front of it does not. */
           let lift = 0;
           if (p.on) {
             const d = Math.hypot(px - p.x, py - p.y);
@@ -203,11 +167,6 @@ export default function Desktop({ skin = "amber", generation = 0 }) {
       raf = requestAnimationFrame(frame);
       if (small.matches) return;
 
-      /* Nothing to draw for, so draw nothing. A hidden tab still gets a
-         throttled frame about once a second, and stepping a two thousand
-         cell simulation on each of those is work nobody is looking at and
-         battery somebody is paying for. The idle clock is pushed forward
-         too, so coming back to a tab does not land straight on the pipes. */
       if (document.hidden) {
         idleSince = now;
         return;
@@ -284,9 +243,6 @@ export default function Desktop({ skin = "amber", generation = 0 }) {
       <canvas ref={lifeCanvas} className="desktop-canvas" />
       <canvas ref={pipeCanvas} className="desktop-pipes" data-on="false" />
 
-      {/* The mountain, as a flat solid with a lit edge. Nothing about it is
-          a logo: it is three strokes that read as a distro wallpaper from
-          across the room and as a chevron up close. */}
       <svg className="desktop-sil" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet">
         <path d="M200 8 L336 232 L268 232 L200 116 L132 232 L64 232 Z" />
         <path className="desktop-sil-lit" d="M200 8 L336 232" />

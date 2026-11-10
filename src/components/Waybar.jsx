@@ -21,31 +21,6 @@ import {
 } from "@phosphor-icons/react";
 import PowerMenu from "./PowerMenu";
 
-/* ---------------------------------------------------------------------------
-   THE BAR
-
-   Every module is a glyph and a number, which is what a status bar on a
-   tiling desktop has always been: nobody writes "battery" next to the
-   battery. The glyph is not decoration either, it carries the state the
-   number cannot. A battery at 84% and a battery at 84% on mains are
-   different facts, and the icon is where that difference lives.
-
-   Accessibility is why each module is a little more than an icon. The glyph
-   is hidden from assistive technology and the word it stands for is there in
-   text, so a screen reader hears "battery 84 percent" rather than "84
-   percent" with no idea of what. Sighted visitors get the same sentence
-   through `title` on hover.
-   --------------------------------------------------------------------------- */
-
-/* A module is a readout until you give it an `onClick`, and then it is a
-   button. That is how a real bar works: every module on a waybar has a
-   click action, and a status bar you can only look at is a screenshot.
-
-   The element changes with the role rather than a span pretending to be a
-   button, so keyboard and assistive technology get the real thing. An
-   actionable module says what it does in its accessible name, because
-   "battery 84%" tells a screen reader the value but not that pressing it
-   goes anywhere. */
 function Module({ icon: Icon, label, value, tone = "text-ink-muted", title, onClick, action }) {
   const body = (
     <>
@@ -113,13 +88,6 @@ export default function Waybar({
   const low = battery && !battery.charging && battery.percent <= 15;
 
   return (
-    /* Three columns, so the window title sits in the true centre of the bar
-       rather than wherever the two groups beside it happen to end.
-
-       relative z-30 is load bearing: backdrop-filter makes this bar its own
-       stacking context, so the power menu's z-50 is measured inside the bar
-       rather than against the page. Without a z-index here the terminal
-       window, a later sibling, paints straight over the open menu. */
     <header
       data-accent-band
       style={{ "--accent-delay": "0ms", "--accent-dur": "120ms" }}
@@ -138,11 +106,6 @@ export default function Waybar({
             harish
           </Link>
 
-          {/* Read from the visitor's own browser, shown only to them, sent
-              nowhere. Each is absent rather than invented where the browser
-              does not expose it, which in Firefox and Safari is most of
-              them: a bar that makes up a battery level is worse than a bar
-              with no battery on it. */}
           <span className="hidden min-w-0 items-center gap-200 lg:flex">
             {battery ? (
               <Module
@@ -184,9 +147,6 @@ export default function Waybar({
             {machine.res ? (
               <Module icon={Monitor} label="display" value={machine.res} />
             ) : null}
-            {/* The only module here that works in every browser. Battery,
-                connection and memory are Chromium only, so without this the
-                whole left side of the bar is empty on Firefox and Safari. */}
             {machine.city ? (
               <Module
                 icon={Globe}
@@ -198,9 +158,6 @@ export default function Waybar({
           </span>
         </div>
 
-        {/* ---- centre: the window title, in the form an X11 terminal sets
-                it. The strip along the bottom says where you are in shell
-                terms; this says what the window is. ---- */}
         <span
           className="hidden min-w-0 items-center gap-50 font-mono caption-5 text-ink-muted lg:flex"
           title={`${person.host} terminal`}
@@ -214,10 +171,6 @@ export default function Waybar({
         {/* ---- right: the session ---- */}
         <span className="flex items-center justify-self-end gap-200">
           <span className="hidden items-center gap-200 md:flex">
-            {/* `26 repos` used to sit here. It is a fact about a GitHub
-                account rather than about the machine this bar reports on,
-                and it was printed again in neofetch three inches below.
-                It now lives only there, beside the numbers it qualifies. */}
             <Module
               icon={Palette}
               label="theme"
@@ -229,15 +182,8 @@ export default function Waybar({
             />
           </span>
 
-          {/* The clock is outside the breakpoint group on purpose. Every
-              other module can fall away on a narrow screen, but a status bar
-              without a clock is not a status bar, and at 390px there is room
-              for it beside the wordmark. */}
           <Module icon={Clock} label="time" value={clock} />
 
-          {/* Legal links stay as words. An icon for "privacy" is a guess at
-              best, and these are the two links on the page where a visitor
-              being certain what they are about actually matters. */}
           <span className="hidden items-center gap-100 sm:flex">
             <Link
               to="/privacy"
@@ -259,11 +205,6 @@ export default function Waybar({
             rel="noreferrer noopener"
             aria-label={`${person.name} on GitHub, opens in a new tab`}
             title={`@${github.user} on GitHub`}
-            /* px-75 is not spacing for looks. Without it this link measures
-               15px wide, which is under the 24px minimum a pointer target
-               has to clear, and on a phone the bar is the only place this
-               link appears: the neofetch pane that also carries it is
-               desktop only. */
             className="flex items-center px-75 py-100 text-ink-dim transition duration-300 ease-base hover:text-accent"
           >
             <GithubLogo size={15} weight="fill" aria-hidden="true" />

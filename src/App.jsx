@@ -14,11 +14,6 @@ import ResumeView from "./views/ResumeView";
 import NotFoundView from "./views/NotFoundView";
 import LegalView from "./views/LegalView";
 
-/* ---------------------------------------------------------------------------
-   The whole site is one shell. Commands resolve to routes and the router
-   renders the view underneath the command, so every destination stays a
-   shareable URL and the browser's back button keeps working.
-   --------------------------------------------------------------------------- */
 export default function App() {
   return (
     <>

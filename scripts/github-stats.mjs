@@ -1,16 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Snapshots the public GitHub profile into src/data/github.json, and saves the
-   avatar to public/avatar.png.
-
-   A build time snapshot rather than a runtime fetch: the page then needs no
-   network at all, cannot be rate limited in front of a visitor, and cannot
-   show a spinner where a number should be. The snapshot carries the date it
-   was taken, and the UI prints that date, so a stale number is never passed
-   off as live.
-
-   Run: npm run github
-   --------------------------------------------------------------------------- */
-
 import { writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

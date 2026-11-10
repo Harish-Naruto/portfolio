@@ -1,29 +1,10 @@
 @import "tailwindcss";
 
-/* ===========================================================================
-   DESIGN TOKENS
-   Every value here traces to a rule in skills/SKILL.md.
-   B1 typography / B2 spacing / B3 radius / B4 backgrounds / B7 motion
-
-   AUTHORING RULE: use the named spacing tokens (p-300, gap-200) only.
-   Never the dynamic Tailwind spacing scale (p-4, gap-6).
-   scripts/audit.mjs enforces this.
-   =========================================================================== */
-
 @theme {
   /* --- B1 Fonts. Geist primary, Geist Mono for numerics and code only. --- */
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* --- B4 Backgrounds. Flat only, drawn from the approved dark list.
-         The housing around the screen is a second surface from the same
-         list, so the tube reads as inset without inventing a colour. --- */
-  /* Each step is a real jump rather than a shade of the last one. The
-     previous set ran canvas, #181818, #1f1f1f, #272727, which are close
-     enough in luminance that panels dissolved into the page and the whole
-     screen read as one murky slab. Lifting every surface one step, and
-     making the default border the lighter of the two, is what gives the
-     layers edges. */
   --color-canvas: #131209;      /* the page */
   --color-surface: #1f1f1f;     /* panels, cards, the bars */
   --color-surface-2: #272727;   /* raised: chips, keycaps, hover */
@@ -39,43 +20,9 @@
   --color-ink-muted: #9b9b9b;  /*  6.8:1 */
   --color-ink-dim: #808080;    /*  4.8:1 */
 
-  /* The same quiet grey, for the surfaces the quiet grey does not survive.
-     --color-ink-dim is specified against the canvas and clears 4.8:1 there,
-     but the chrome does not sit on the canvas: the bar and the status strip
-     are surface-2, and on surface-2 that same grey measures 3.78:1, under
-     the floor. Every label in the bar was failing it.
-
-     The window to fix this in is narrower than it looks. Clearing 4.5:1 on
-     surface-2 takes #8d8d8d at the very least, and --color-ink-muted is
-     #9b9b9b, so there are fourteen levels of grey between "legal" and "the
-     next token up". This value sits in that gap with a little margin:
-
-       canvas  6.19:1    surface  5.43:1    surface-2  4.92:1
-
-     Which means a dim label on a raised surface is necessarily close to a
-     muted one. The hierarchy up there comes from size and weight, not from
-     seven levels of grey, and pretending otherwise would be the reason the
-     original value was chosen without checking where it would be used.
-
-     It does NOT clear 4.5:1 on surface-3 (4.29:1). Nothing currently puts
-     dim text on surface-3; if something ever needs to, it takes ink-muted. */
   --color-ink-dim-raised: #949494;
 
-  /* --- Accent. Warm phosphor amber, 9.1:1 on the canvas. A terminal, not
-         a green one. The `theme` command rewrites --color-accent at
-         runtime; every stop in its ring clears 7:1, so no state of the
-         page drops below the contrast floor. --- */
   --color-accent: #f2a65a;
-  /* Mixed from the accent rather than written down, because a fixed value
-     here was a second colour that did not follow `theme`: it was #8a6134,
-     an amber brown, so the lit edges and the lit stage numbers in every
-     architecture diagram stayed brown on a violet or azure page.
-
-     53% is the ratio that reproduces the old #8a6134 almost exactly on the
-     amber stop, so the default theme looks as it always did and the other
-     five now have a dim of their own. It resolves from whatever the accent
-     is at that instant, which means it also follows the sweep rather than
-     snapping while the rest of the page is still turning. */
   --color-accent-dim: color-mix(in srgb, var(--color-accent) 53%, var(--color-canvas));
   --color-good: #6fd3c7;   /* 10.5:1 */
   --color-danger: #ff9492; /*  8.7:1 */
@@ -104,53 +51,15 @@
   --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ===========================================================================
-   THE ACCENT, AS A COLOUR THE BROWSER CAN INTERPOLATE
-
-   `theme` rewrites --color-accent on the root. Unregistered, a custom
-   property is just a string, so the whole page snapped to the new accent in
-   one frame. Registering it as a <color> makes it animatable, and each band
-   of the interface then carries its own delay, so the change travels down
-   the screen in reading order instead of landing everywhere at once.
-   =========================================================================== */
-
 @property --color-accent {
   syntax: "<color>";
   inherits: true;
   initial-value: #f2a65a;
 }
 
-/* The root is deliberately left to snap. A band inherits the accent, so if
-   the root interpolated too, every band would be chasing a value that moves
-   again on the next frame: each one restarts its own transition, the delays
-   compound, and the strip at the bottom is still crawling a second later.
-   The root changes once, and each band then runs a single transition from
-   the colour it was showing to the new one. */
-/* Each band turns as the sweep reaches it, so these are not a decorative
-   stagger: a delay is where the band's top edge sits on the screen, written
-   as the time the line takes to get there. The sweep runs 620ms top to
-   bottom, so a band starting a third of the way down waits about 210ms.
-
-   --accent-dur is the other half, and it matters more than it looks. The
-   main pane covers two thirds of the screen: given one short transition it
-   turns all at once the instant the line touches its top edge, and the
-   sweep is left running over a pane that already changed. So a band's
-   duration is how long the line takes to cross it. Short bands snap, tall
-   ones turn gradually underneath the line, and the colour looks carried
-   rather than announced. */
-/* No transition-delay here any more. The delay is applied in Shell, which
-   writes each band's own --color-accent when the sweep reaches it; a delay
-   in both places would wait twice. What is left is the turn itself, run
-   between two values the band actually holds. */
 [data-accent-band] {
   transition: --color-accent var(--accent-dur, 160ms) linear;
 }
-
-/* ===========================================================================
-   B1 TEXT STYLES
-   Declared with @utility so they accept variants (md:heading-1).
-   No element sets a loose size and weight of its own.
-   =========================================================================== */
 
 @utility heading-1 { font-size: 3.75rem;  line-height: 1;       font-weight: 600; letter-spacing: -0.022em; }
 @utility heading-2 { font-size: 3rem;     line-height: 1;       font-weight: 600; letter-spacing: -0.02em; }
@@ -183,36 +92,9 @@
 @utility caption-4 { font-size: 0.75rem;  line-height: 1rem;    font-weight: 500; }
 @utility caption-5 { font-size: 0.75rem;  line-height: 1rem;    font-weight: 400; }
 
-/* ===========================================================================
-   BASE
-   =========================================================================== */
-
 @layer base {
   *, *::before, *::after { border-color: var(--color-line); }
 
-  /* ===========================================================================
-     THE QUIET GREY, RESOLVED BY WHAT IT IS SITTING ON
-
-     --color-ink-dim is specified against the canvas and clears 4.8:1 there.
-     It does not clear 4.5:1 on anything lighter, and the interface is full of
-     lighter things: the bar, the status strip, the chips, the file tree, the
-     diagram, every card in a view. Measured across every route, thirteen
-     separate pieces of text were landing at 3.78 or 4.17.
-
-     The obvious fix is a second class, written out at every call site. That
-     is forty class names to keep correct forever, and the next card anybody
-     adds will get the wrong one, because nothing about `text-ink-dim` tells
-     you what it is about to sit on.
-
-     So the token resolves itself instead. Tailwind compiles `text-ink-dim`
-     to `color: var(--color-ink-dim)`, and custom properties inherit, so
-     redefining that variable on a surface changes every piece of dim text
-     inside it and nothing outside it. A card nested in a card is handled by
-     the same rule, and a view written next year is handled without being
-     told. The call sites stay as they are: `text-ink-dim` keeps meaning "the
-     quiet one", which is what the author meant, and the surface decides what
-     that costs in light.
-     =========================================================================== */
   .bg-surface,
   .bg-surface-2,
   .bg-surface-3,
@@ -221,9 +103,6 @@
     --color-ink-dim: var(--color-ink-dim-raised);
   }
 
-  /* The reading pane is canvas, not surface, and it lives inside a window
-     that is. Without this it would inherit the raised value from its own
-     parent and brighten a page of prose that was already passing. */
   .glass-deep {
     --color-ink-dim: #808080;
   }
@@ -260,42 +139,11 @@
 
   ::selection { background: var(--color-accent); color: var(--color-canvas); }
 
-  /* ===========================================================================
-     THE SCROLLBARS
-
-     These were written as ::-webkit-scrollbar rules, and on the two elements
-     that actually scroll they did nothing at all. Chrome 121 shipped the
-     standard `scrollbar-width` and `scrollbar-color` properties, and the rule
-     is that setting either one makes the browser ignore every ::-webkit
-     pseudo-element on that element. `.term-scroll` set `scrollbar-width:
-     thin`, so the styled 12px thumb below it was dead code and the output
-     pane had been rendering the browser's default bar.
-
-     So the standard properties are the real ones now, and the webkit block is
-     kept only for the engines that have no standard properties to use. The
-     @supports query tests `scrollbar-color` rather than `scrollbar-width`,
-     because Safari shipped the first without the second: testing the wrong
-     one would leave Safari with a thin bar in a colour nobody chose.
-
-     What the bar looks like, and why:
-
-       the track is transparent, not canvas. A canvas coloured track punched
-       an opaque strip straight through the glass pane it sits in, which was
-       the one place on the page the blur visibly stopped.
-
-       the thumb is the quietest line colour at rest, and the accent while
-       the pointer is in the pane. The status strip already prints the read
-       position in the accent, so hovering lights the two scroll affordances
-       together rather than inventing a third colour for this one.
-     =========================================================================== */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
 
-  /* `scrollbar-color` is not a pseudo element, so it cannot carry its own
-     hover state. It can be re-declared on a hovered ancestor, though, which
-     gets the same result: point at the pane and its bar takes the accent. */
   .term-scroll:hover {
     scrollbar-color: var(--color-accent-dim) transparent;
   }
@@ -305,19 +153,12 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb {
       background: var(--color-line-strong);
-      /* Barely rounded rather than a pill. A terminal's scrollbar is a
-         block in a channel, and at 10px wide a full pill reads as a
-         lozenge floating in the margin. */
       border-radius: 2px;
     }
     ::-webkit-scrollbar-thumb:hover { background: var(--color-accent-dim); }
     ::-webkit-scrollbar-corner { background: transparent; }
   }
 }
-
-/* ===========================================================================
-   COMPOSED PATTERNS
-   =========================================================================== */
 
 @layer components {
   /* B5 the one permitted gradient. On hero text only, never a background. */
@@ -396,38 +237,23 @@
     50%, 100% { opacity: 0; }
   }
 
-  /* Terminal output. Monospace is functionally required here (B1), and the
-     columns are padded by the command engine, so the lines must not wrap.
-     The box scrolls sideways instead, which keeps the page itself clear of
-     horizontal overflow at 390px. */
   .term-scroll {
-    /* `scrollbar-gutter: stable` is the reason this class still exists. The
-       width is set globally now; what is particular to a terminal pane is
-       that its contents change completely on every command, and some results
-       are long enough to scroll while others are not.
-
-       Without a reserved gutter the bar appears and disappears between
-       commands and the whole column of output shifts ten pixels sideways as
-       it does. The gutter is held open whether or not there is anything to
-       scroll, so running a command changes the text and nothing else. */
     scrollbar-gutter: stable;
 
-    /* Scrolling past the end of a result stops there. Without this the
-       gesture chains to whatever is behind the pane, which on a phone is
-       the browser's own pull to refresh: flicking up through a long case
-       study and overshooting the bottom would bounce the page or reload it.
-       A terminal pane that has run out of output has run out of output. */
     overscroll-behavior: contain;
   }
 
-  /* A swipeable rail of chips, not a scrolling document. The bar across the
-     bottom of it reads as a stray artefact, and everything in the rail is
-     reachable by typing anyway. */
   .rail-scroll {
     scrollbar-width: none;
   }
   .rail-scroll::-webkit-scrollbar {
     display: none;
+  }
+
+  @media (max-width: 767px) {
+    .input-rail {
+      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    }
   }
 
   /* Output arriving one line after another. Transform and opacity only, on
@@ -444,44 +270,15 @@
     transform: translateY(0);
   }
 
-  /* The block cursor sitting in the input. The browser's own thin caret is
-     turned off with caret-transparent, and monospace means this block can be
-     placed at `draft.length` ch without measuring anything. */
   .caret-block {
     animation: caret-blink 1100ms steps(1) infinite;
   }
-
-  /* ---- the architecture diagram ----
-     A case study's data path is the one picture carrying the argument, so a
-     pulse walks it once on arrival and then hands over: every stage is
-     selectable, and selecting one runs the pulse on the hop that feeds it.
-     Nothing loops, because the writing beside it is still the point.
-
-     The nodes are HTML and only the edges are SVG, so everything below is
-     either a state on a box or the travel along a curve. */
 
   .arch-canvas:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  /* ---- a node, in its three states ----
-     idle: not reached yet. lit: the pulse has been through. active: the
-     stage being explained underneath. */
-  /* ---- the nodes, as isometric solids ----
-     The element itself is the front face. Two pseudo elements draw the top
-     and the right side, each a strip skewed 45 degrees off an edge, so the
-     box reads as a solid seen from its corner rather than as an outline.
-
-     Both faces are painted outside the element's border box, so a node
-     still measures as its front face and the curves stay anchored where
-     they were. --arch-depth is mirrored by DEPTH in ArchFlow.jsx, which
-     pulls an arriving edge up by the same amount so its arrowhead lands on
-     the top face instead of behind it.
-
-     Three flat fills, no gradients and no glow, so B4 still holds: this is
-     depth built from the approved surfaces catching light from above, with
-     the top lightest and the side darkest. */
   .arch-node {
     --arch-depth: 7px;
     --arch-top: var(--color-surface-2);
@@ -582,12 +379,6 @@
     fill: var(--color-line-strong);
   }
 
-  /* ---- the pulse ----
-     pathLength="100" normalises every curve to the same 0 to 100 scale, so
-     one dash pattern travels a short hop and a long fan identically without
-     measuring anything. The pattern repeats every 116 units: at an offset of
-     16 the lit segment sits just before the start, and at -100 it has just
-     left the end, so that range is exactly one crossing. */
   .arch-comet {
     fill: none;
     stroke: var(--color-accent);
@@ -620,11 +411,6 @@
     transform: scale(1.25);
   }
 
-  /* ---- the cursor in the file tree ----
-     One marker for the whole list, moved to the row you picked, rather than
-     a marker per row switching on and off. Same measured transform the
-     command flight uses: the shell reads where the row is and moves the
-     block there. */
   .tree-cursor {
     position: absolute;
     top: 0;
@@ -637,29 +423,6 @@
     will-change: transform;
   }
 
-  /* ---- the screen repainting between results ----
-     Running a command used to cut straight from the old result to a
-     half printed new one. A terminal blanks before it repaints, so this
-     holds the pane for a beat and then uncovers it from the top down,
-     which is the direction the output prints in. Flat canvas, scaled on
-     one axis: no gradient, no reflow, nothing to composite but a
-     transform. */
-  /* ---- the re-sync sweep ----
-     One line crossing the screen, the way a CRT settles after the signal
-     changes. It is drawn in the accent, so the line a reader is watching is
-     already the new colour before the text behind it turns: the sweep
-     announces the change and the bands then agree with it.
-
-     Three stacked layers in one element, all flat fills from the palette:
-     the line itself, a short trail behind it, and a faint wash in front so
-     the edge has somewhere to arrive from. Nothing here composites more
-     than a transform and an opacity.
-
-     It travels linearly, which is the one place on this site that does not
-     ease. A band's delay is a claim about where the line will be at that
-     moment, and under an ease the line covers most of the screen in the
-     first third: the delays stop describing positions and the bands turn
-     nowhere near it. Constant speed is what keeps the two in step. */
   .theme-sweep {
     position: fixed;
     inset: 0;
@@ -756,20 +519,6 @@
     }
   }
 
-  /* ===========================================================================
-     THE DESKTOP, AND THE GLASS OVER IT
-
-     The shell used to be the page. It is now a set of windows on a desktop,
-     which is the only way the translucency below earns anything: blur over a
-     flat canvas is a slightly different flat canvas, and blur over a dot grid
-     and a silhouette is a window.
-
-     Everything here is a flat fill from B4's list. The dot grid is an SVG
-     pattern rather than a radial-gradient, because the rule is about
-     gradients in backgrounds and a repeating <circle> is the same picture
-     without breaking it.
-     =========================================================================== */
-
   .desktop {
     position: fixed;
     inset: 0;
@@ -777,17 +526,10 @@
     overflow: hidden;
     pointer-events: none;
     background-color: var(--color-canvas);
-    /* aria-hidden keeps the wallpaper out of the accessibility tree, but it
-       is still text in the document: without this, select-all drags fifteen
-       lines of fake shell output along with whatever the reader was actually
-       trying to copy out of a case study. */
     -webkit-user-select: none;
     user-select: none;
   }
 
-  /* The grid, which is now a simulation rather than a repeating image. The
-     colours live in Desktop.jsx because a canvas cannot read a custom
-     property; they are the same two quiet surfaces from B4's list. */
   .desktop-canvas,
   .desktop-pipes {
     position: absolute;
@@ -804,11 +546,6 @@
     opacity: 1;
   }
 
-  /* Flush to the right edge rather than hanging past it. The layer clips it
-     either way, but an element measuring wider than the viewport is exactly
-     what scripts/shots.mjs is built to catch, and a wallpaper is not worth
-     teaching the overflow check to ignore things. It still runs off the
-     bottom, which is the direction a mountain is supposed to leave in. */
   .desktop-sil {
     position: absolute;
     right: 0;
@@ -838,11 +575,6 @@
     color: var(--color-surface-3);
   }
 
-  /* On a phone the glass is opaque, so the only wallpaper anyone sees is the
-     16px gutter around the windows. A 760px silhouette and three blocks of
-     preformatted text, both overhanging the viewport to be clipped by the
-     layer's own overflow, are work done to be invisible. The dot grid stays,
-     because that is the part the gutter actually shows. */
   @media (max-width: 767px) {
     .desktop-sil,
     .desktop-ghost,
@@ -851,24 +583,6 @@
     }
   }
 
-  /* ---- the glass, in three weights ----
-     How transparent a surface is allowed to be is decided by what is written
-     on it, not by how it looks.
-
-     `.glass-bar`   chrome. Short labels, no prose, so it can be the most
-                    transparent thing here and is where the effect is
-                    actually legible.
-     `.glass`       a window. Labels and figures, read in glances.
-     `.glass-deep`  the reading pane. Case studies live here, so the
-                    wallpaper is allowed through as texture and nothing
-                    more: measured over the brightest thing the wallpaper
-                    can put behind it, --color-ink-dim still clears 4.5:1,
-                    which is the floor it was already sitting on over a flat
-                    surface before any of this existed.
-
-     Only the first two blur. `.glass-deep` sits inside a window that has
-     already blurred its backdrop, so a second backdrop-filter would pay for
-     the same work twice and composite a blur of a blur. */
   .glass {
     background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
     -webkit-backdrop-filter: blur(20px) saturate(115%);
@@ -883,18 +597,6 @@
     background-color: color-mix(in srgb, var(--color-canvas) 72%, transparent);
   }
 
-  /* Running text over a wallpaper costs contrast, and the contrast floor is
-     not negotiable. So the glass goes opaque wherever the blur cannot be
-     paid for or cannot be trusted:
-
-       - no backdrop-filter support: the wash would land with nothing
-         blurring it and the ghost log would read straight through the prose
-       - a phone: backdrop-filter is the most expensive thing on this page,
-         and the windows there are one narrow column, so what the blur would
-         buy is a strip of wallpaper a thumb wide. The gap around the windows
-         stays, so the desktop is still visible; it just stops being
-         something every scrolled frame has to re-blur
-       - reduced transparency: asked for plainly, answered plainly */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass { background-color: var(--color-surface); }
     .glass-bar { background-color: var(--color-surface-2); }
@@ -919,20 +621,6 @@
     .glass-deep { background-color: var(--color-canvas); }
   }
 
-  /* ---- a window ----
-     The site had no shadow anywhere: every edge was a 1px border and every
-     panel sat in the same plane. One shadow is what separates a window from
-     a div, and the focused window takes the accent on its border the way a
-     tiling manager marks the one receiving keys. */
-  /* An elevation scale rather than one shadow for everything. A focused
-     window has to sit visibly above the panes beside it, and with a single
-     shadow on all of them nothing was above anything.
-
-     The inset top line is the part that matters most: a pane of glass
-     catches light along its top edge, and without it a translucent div is
-     just a translucent div. It is white at 7%, which over every surface
-     here lands between two steps of the B4 list rather than inventing a
-     colour outside it. */
   .window {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.07),
@@ -1002,9 +690,6 @@
   }
 
 
-  /* ---- the screen, off ----
-     poweroff. Flat canvas over everything, and anything at all brings it
-     back, so nobody can be stranded here. */
   .screen-off {
     position: fixed;
     inset: 0;
@@ -1041,11 +726,6 @@
   }
 }
 
-/* ===========================================================================
-   B7 REDUCED MOTION
-   Movement is replaced by a plain opacity change, never left running.
-   =========================================================================== */
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 
@@ -1061,14 +741,6 @@
   .type-caret,
   .caret-block { animation: none; }
 
-  /* The diagram, the tree cursor and the repaint all resolve to their
-     finished state with no movement. The accent still changes, but the
-     delays that stagger it down the screen are dropped, so `theme` lands
-     at once rather than snapping band by band.
-
-     The diagram arrives complete: every node lit, every edge drawn, and no
-     pulse travelling anything. Scrubbing still works, because selecting a
-     stage changes what the caption says rather than what moves. */
   .arch-node { opacity: 1; transform: none; }
   .arch-node[data-state="idle"] { opacity: 1; }
   .arch-edge { stroke: var(--color-accent-dim); }
@@ -1077,19 +749,11 @@
   .tree-cursor { transition: none; }
   .screen-wipe { animation: none; display: none; }
 
-  /* No line travels, and with nothing to keep pace with, the bands drop
-     their delays and the accent lands everywhere at once. The colour still
-     changes; only the journey is dropped. */
   .theme-sweep { display: none; }
   .theme-sweep::before,
   .theme-sweep::after { animation: none; display: none; }
   .rail-entry { animation: none; }
 
-  /* The desktop and its windows arrive already there. The wallpaper is not
-     movement, so it stays; only the fade and the settle are dropped. Life
-     itself stops stepping, which Desktop.jsx handles: one generation is
-     drawn and left there, so the grid is still a computation, just a
-     stopped one. The idle pipes never run at all. */
   .desktop-in { animation: none; opacity: 1; }
   .window-in { animation: none; opacity: 1; transform: none; }
   .desktop-pipes { display: none; }

@@ -4,64 +4,11 @@ import { View } from "../components/Printout";
 import { prefersReducedMotion } from "../hooks/useTyped";
 import { buildTimeline } from "../lib/timeline";
 
-/* ===========================================================================
-   TIMELINE  "/timeline"
-
-   `systemctl status`. Three units, none of them stopped.
-
-   This replaced three blocks of prose that printed every bullet in full and
-   stacked the entries top to bottom, which made a degree and two roles that
-   have all been running at once look like three things that happened one
-   after another. The short form lives here and the full sentences live on
-   `now`: a page about shape should not also be the page about detail.
-
-   ---------------------------------------------------------------------------
-   WHAT IS ALLOWED TO BE GREEN
-
-   Only the thing that means running. In a real status readout green is a
-   state, not decoration, so the dot, the word `active` and the [  OK  ] are
-   --color-good in every theme. Everything that is identity rather than
-   state follows the accent: the unit name, the count, the rail, the bar.
-   Before that split the view used no accent at all and `theme` appeared to
-   do nothing here.
-
-   ---------------------------------------------------------------------------
-   ARRIVAL
-
-   The units come up rather than fade in. Each one shows a dim dot and
-   `activating` for a beat, then resolves to green with an [  OK  ] and
-   draws its uptime bar. The bar is the point of the sequence: its length
-   is months running, measured, so by the time the three have landed the
-   page has said the thing the old list could not, which is that the long
-   one never stopped while the other two started.
-   =========================================================================== */
-
-/* The pace of the start up.
-
-   The first pass ran the whole sequence in about 1.3 seconds, which is long
-   enough for the states to be technically correct and too short for anyone
-   to watch: `activating` was on screen for 300ms, which reads as a flicker
-   rather than as a unit coming up. These are roughly doubled.
-
-     START   before the first unit stirs, so the page has settled
-     DWELL   how long a unit sits at `activating` before it lands. The one
-             beat a reader has to actually see, so it is the longest.
-     STEP    between one unit starting and the next, which is what makes
-             them arrive in sequence instead of together.
-
-   Last unit lands at START + 2×STEP + DWELL, and its bar finishes BAR_MS
-   after that: about 3 seconds end to end. Long for an animation, but this
-   one is carrying the only measurement on the page, so it is worth the
-   wait. Nothing is hidden while it runs: every line is already on screen
-   and readable, it is only the dot, the verdict and the bar that move. */
 const START = 220;
 const STEP = 650;
 const DWELL = 520;
 const BAR_MS = 900;
 
-/* `grow` is for the uptime row only. Without it the value span is sized by
-   its content, so the bar inside it — which asks for the space that is
-   left — is given none and collapses to nothing. */
 function Field({ label, grow = false, children }) {
   return (
     <p className="m-0 flex">
@@ -116,10 +63,6 @@ function Unit({ entry, phase }) {
         )}
       </Field>
 
-      {/* The uptime bar. Width is months running against the longest unit
-          here, and it is drawn only once the unit is up, so the growth is
-          the last beat of that unit starting rather than a thing that
-          happens while it is still coming alive. */}
       <Field label="Uptime:" grow>
         <span className="flex min-w-0 max-w-[420px] items-center gap-100">
           <span
@@ -202,11 +145,6 @@ export default function TimelineView() {
           ))}
         </div>
 
-        {/* The one thing a list of three start dates does not say on its
-            own. All of these are still running, which means they have been
-            running together, and that is the only fact on this page a
-            reader would otherwise have to assemble themselves. It waits
-            for the last unit, because it is the summary of them. */}
         <p
           className={
             "m-0 text-ink-dim transition-opacity duration-700 ease-base " +

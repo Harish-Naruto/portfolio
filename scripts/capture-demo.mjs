@@ -1,9 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Captures the deployed builds listed in site.js, so the project pages show
-   the real thing rather than a placeholder. Run: node scripts/capture-demo.mjs
-   Images land in public/shots/<slug>.png at 1280x720.
-   --------------------------------------------------------------------------- */
-
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";

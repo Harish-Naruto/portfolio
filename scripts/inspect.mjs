@@ -1,12 +1,3 @@
-/* ---------------------------------------------------------------------------
-   Interaction pass.
-   The terminal is the interface, so screenshots prove almost nothing on their
-   own. This drives it: types commands, checks the command lands pinned above
-   the result, checks the result starts at the top, checks text types itself
-   in rather than appearing whole, and checks the whole thing at 390px.
-   Run: node scripts/inspect.mjs [baseURL]
-   --------------------------------------------------------------------------- */
-
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -14,21 +5,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/* Which project to open is read from the data, not written out here. The
-   case study worth driving is the one with a captured demo on it, because
-   two of the checks below are about that image. Hard-coding its id meant
-   that reordering the project list pointed this at a different page. */
 const { projects, hero } = await import(
   pathToFileURL(resolve(root, "src/data/site.js")).href
 );
 const DEMO = projects.find((p) => p.shot);
 const HEADLINE = hero.headingLines.join(" ");
 
-/* The shortest prefix that `complete()` can resolve to exactly one project,
-   found the same way the real matcher does it. Derived rather than written
-   down, because the project list gets reordered and edited far more often
-   than this script does, and a prefix that was unique last month quietly
-   stops being unique rather than failing loudly. */
 const UNIQUE_PREFIX = (() => {
   for (const p of projects) {
     for (let n = 1; n <= p.slug.length; n += 1) {
@@ -52,9 +34,6 @@ const check = (label, pass, detail = "") =>
 
 const browser = await chromium.launch();
 
-/* Every page after the boot test starts with the session already marked as
-   booted, so the overlay never stands between a check and the thing it is
-   checking. */
 const skipBoot = (page) =>
   page.addInitScript(() => {
     try {
@@ -173,10 +152,6 @@ const skipBoot = (page) =>
 
   /* The headline types itself in rather than arriving whole. */
   const early = await page.locator("h1").textContent();
-  /* Waiting for the text rather than for a number of milliseconds. A fixed
-     pause encodes the length of whatever the headline happened to be when
-     it was written, so rewriting the headline made this fail for a reason
-     that had nothing to do with typing. */
   await page
     .waitForFunction(
       (expected) => document.querySelector("h1")?.textContent.trim() === expected,
@@ -368,14 +343,6 @@ const skipBoot = (page) =>
   const numbers = await page.$$eval("[data-line]", (els) => els.map((e) => e.dataset.line));
   check("output lines are numbered", numbers.length > 3 && numbers[0] === "1", `${numbers.length} numbered lines`);
 
-  /* ---- the gutter counts the view, not the block ----
-     A view splits its output across several Printouts, and each one has to
-     be told where the count is up to. Left alone they all restart at 1 and
-     the gutter reads 1,2,3,4 / 1,2 / 1,2,3,4,5, which looks like a fault in
-     the page. The numbers also drift on their own: `about` carried a
-     hardcoded start that collided the moment a language entered the GitHub
-     snapshot. So the sequence is measured on every route rather than
-     trusted. */
   {
     const routes = [
       "/", "/help", "/about", "/now", "/stack", "/timeline", "/faq", "/contact",

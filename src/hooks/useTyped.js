@@ -4,14 +4,6 @@ export const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------------------------------------------------------------------------
-   TYPEWRITER
-   Reveals a string one character at a time. This is content substitution,
-   not a CSS transition on a layout property, so it stays inside B7: nothing
-   animates but the text that is already there.
-
-   Under reduced motion the whole string is present on the first render.
-   --------------------------------------------------------------------------- */
 export function useTypewriter(text, { cps = 72, delay = 0 } = {}) {
   const full = String(text ?? "");
   const [count, setCount] = useState(() => (prefersReducedMotion() ? full.length : 0));
@@ -57,14 +49,6 @@ export function useTypewriter(text, { cps = 72, delay = 0 } = {}) {
   return { shown: full.slice(0, count), done: count >= full.length };
 }
 
-/* ---------------------------------------------------------------------------
-   STAGGER
-   Reports how many items of a list have arrived. Views use it to bring their
-   lines in one after another, which is what makes output read as printed
-   rather than pasted.
-
-   Returns the full count immediately under reduced motion.
-   --------------------------------------------------------------------------- */
 export function useStagger(count, { step = 34, delay = 90, cap = 24 } = {}) {
   const total = Number(count) || 0;
   const [lit, setLit] = useState(() => (prefersReducedMotion() ? total : 0));
@@ -99,19 +83,6 @@ export function useStagger(count, { step = 34, delay = 90, cap = 24 } = {}) {
   return lit;
 }
 
-/* ---------------------------------------------------------------------------
-   COUNTER
-   Rolls the number inside a string up to its real value. Takes the whole
-   label rather than a number, so "1450+" keeps its plus and "9.1" keeps its
-   decimal place without the caller taking the string apart.
-
-   Like the typewriter above, this is content substitution and not a
-   transition on a layout property, so it stays inside B7. The easing is the
-   curve from the base token written out as a function, so the count
-   decelerates into place the way everything else on the page does.
-
-   Returns the finished string immediately under reduced motion.
-   --------------------------------------------------------------------------- */
 export function useCounter(text, { duration = 900, delay = 0 } = {}) {
   const full = String(text ?? "");
   const match = full.match(/\d+(?:\.\d+)?/);
