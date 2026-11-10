@@ -30,10 +30,29 @@ function setLink(rel, href) {
    A7 per page title, description, canonical and social tags.
    `noindex` is passed for pages that should not be in the index.
    --------------------------------------------------------------------------- */
+/* ---- the canonical URL ----
+   `new URL("/work", "https://example.com/portfolio/")` is
+   "https://example.com/work". A leading slash means "from the origin root",
+   so joining a route this way silently discarded the base path, and every
+   canonical tag on the site pointed at a URL that does not exist. The
+   sitemap, which builds its URLs by concatenation, disagreed with all of
+   them. Canonical tags are the mechanism for telling a search engine which
+   address is the real one, so the one thing they must not do is name an
+   address that is not.
+
+   Stripping the leading slash makes the join relative to the base, which is
+   what was meant. Both sides are normalised rather than assumed: the origin
+   is forced to end in a slash and the route to not begin with one, so this
+   is right whether the site ends up at a root domain or under a path. */
+export function canonicalUrl(path, origin = seo.url) {
+  const base = origin.endsWith("/") ? origin : `${origin}/`;
+  return new URL(String(path).replace(/^\/+/, ""), base).toString();
+}
+
 export default function Seo({ title, description, path = "/", noindex = false, jsonLd }) {
   const fullTitle = title ? `${title} · Harish Narote` : seo.title;
   const desc = description || seo.description;
-  const url = new URL(path, seo.url).toString();
+  const url = canonicalUrl(path);
 
   useEffect(() => {
     document.title = fullTitle;

@@ -31,7 +31,7 @@ export default function WorkView() {
               push date, and it says so: a reader who finds the first three
               are all Go has been told why, not left to wonder. */}
           <Line tone="dim">
-            {`${projects.length} projects, ordered by how much systems work is in them. Click a file, or type `}
+            {`${projects.length} projects, ordered by how much systems work is in them. Click a file to read it, or type `}
             <span className="text-ink">open 03</span>
             {" below."}
           </Line>

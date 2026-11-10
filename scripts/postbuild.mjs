@@ -19,15 +19,26 @@ if (existsSync(resolve(dist, "index.html"))) {
 writeFileSync(resolve(dist, "_redirects"), "/*  /index.html  200\n");
 console.log("postbuild: dist/_redirects written");
 
-/* Sitemap, generated from the routes the app actually serves. */
-const ORIGIN = process.env.SITE_ORIGIN || "https://harish-naruto.github.io/portfolio";
 const today = new Date().toISOString().slice(0, 10);
 
 /* Generated from the data, so adding a project or a command cannot leave the
    sitemap behind. Routes that are noindex in the app are left out here too. */
-const { projects } = await import(
+const { projects, seo } = await import(
   (await import("node:url")).pathToFileURL(resolve(root, "src/data/site.js")).href
 );
+
+/* ---- one origin ----
+   This used to be its own string here, written out a second time, and it had
+   already drifted from the one the app renders canonical tags with: the
+   sitemap said /portfolio/work and the canonical said /work. A sitemap and a
+   canonical tag disagreeing about a page's address is worse than either
+   being wrong on its own, because each is telling a crawler the other is
+   mistaken.
+
+   So there is one value now, `seo.url` in src/data/site.js, and both sides
+   read it. SITE_ORIGIN still overrides it for a preview deployment, where
+   the address genuinely is different and should not be committed. */
+const ORIGIN = (process.env.SITE_ORIGIN || seo.url).replace(/\/+$/, "");
 
 const routes = [
   { path: "/", priority: "1.0" },

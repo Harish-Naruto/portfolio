@@ -55,8 +55,16 @@ export const person = {
      behind a command and an accordion, which is three decisions deep for
      the two facts every recruiter needs first: what you want, and when you
      are free. Both lines go stale on a known date, so they name it. */
-  availabilityNow: "Open to backend internships and part time work",
-  availabilityNext: "B.E. completes 2027, full time from then",
+  availabilityNow: "Available for backend internships and part time roles",
+  availabilityNext: "Full time from 2027, when the B.E. completes",
+
+  /* The about page opens with this. Two short paragraphs in the first
+     person, because every other block on that page is a readout, and a
+     reader should meet a person somewhere before meeting a process table. */
+  bio: [
+    "I am Harish, a Computer Engineering student in Pune and an intern at PTC. The work I reach for is the kind with more than one thing happening at once: a service several callers write to, a pipeline that has to keep its promises while one dependency is slow.",
+    "Most of what I build is Go, most of what I compete in is C++, and the part I enjoy most comes before either of them, deciding where the boundary goes and what it is allowed to let through. Outside the degree I run the algorithms track for my college coding club, which has taught me more about explaining a design than building one ever did.",
+  ],
 };
 
 /* ---------------------------------------------------------------------------
@@ -69,12 +77,11 @@ export const current = {
   title: "Intern",
   since: "July 2026",
   summary:
-    "Test automation and AI tooling at PTC: a unified MCP setup the team now writes its tests with, an isolated context server, and Allure reporting wired into GitLab CI.",
+    "Test automation and AI tooling at PTC: a unified MCP setup the team now writes its tests with, a context server isolated from the runner, and Allure reporting wired through GitLab CI.",
   bullets: [
     "Engineered a unified MCP setup for AI assisted test generation that drives both Claude and GitHub Copilot from one configuration. The team adopted it as its standard workflow for writing new tests.",
     "Isolated the MCP context server from the Playwright runner, so generating a test can never interfere with a live run.",
     "Automated onboarding with a one command Bash script that builds the whole environment from scratch.",
-    "Authored 32 or more end to end tests across two new features, and refactored the existing scripts.",
     "Added an Allure reporting stage to the GitLab CI/CD pipeline, so every run produces a visual report instead of a wall of console output.",
   ],
 };
@@ -106,8 +113,8 @@ export const learning = [
    in the terminal, so it never competes with it.
    --------------------------------------------------------------------------- */
 export const hero = {
-  headingLines: ["Services built to survive", "what production does to them"],
-  sub: "Computer Engineering in Pune, 9.1 SGPA, interning at PTC since July 2026. Go and gRPC carry the backend work: a DAG workflow engine over bidirectional streams, a Snowflake ID service, a mutex guarded game server, a CRDT editor. C++ is where the contests live.",
+  headingLines: ["Systems that stay correct", "when everyone writes at once"],
+  sub: "I am a Computer Engineering student in Pune, interning at PTC since July 2026. Go and gRPC carry most of what I build: a DAG workflow engine that streams work to stateless workers, a Snowflake ID service, a mutex guarded game server, a CRDT editor. C++ is where I compete.",
   primary: { label: "Email Harish", href: "mailto:harishnarote7@gmail.com" },
 };
 
@@ -129,8 +136,6 @@ export const stats = [
     note: "2★ max · mr_forgotten",
     href: "https://www.codechef.com/users/mr_forgotten",
   },
-  { key: "sgpa", label: "SGPA", value: "9.1", note: "out of 10.0" },
-  { key: "tests", label: "E2E tests", value: "32+", note: "authored at PTC" },
   {
     key: "repos",
     label: "Public repos",
@@ -144,12 +149,12 @@ export const method = [
   {
     step: "01",
     title: "Find the state that moves",
-    body: "Map what is shared, who writes it, and when. The contention points decide the architecture. The framework is a detail that follows.",
+    body: "Map what is shared, who writes to it, and when. The contention points decide the architecture; the framework is a detail that follows.",
   },
   {
     step: "02",
     title: "Pick the smallest primitive that holds",
-    body: "A mutex, a queue, a CRDT, a TTL key, a bit layout. Reach for the simplest thing that makes the race impossible rather than merely unlikely.",
+    body: "A mutex, a queue, a CRDT, a TTL key, a bit layout. The one worth having is the simplest thing that makes the race impossible rather than merely unlikely.",
   },
   {
     step: "03",
@@ -183,7 +188,6 @@ export const experience = [
       "MCP test generation",
       "context server isolation",
       "one command onboarding",
-      "32+ E2E tests",
       "Allure in GitLab CI",
     ],
     summary: "Making the team’s tests quicker to write and easier to trust.",
@@ -191,7 +195,6 @@ export const experience = [
       "Engineered a unified MCP setup for AI assisted test generation that drives both Claude and GitHub Copilot from one configuration. The team adopted it as its standard workflow for writing new tests.",
       "Isolated the MCP context server from the Playwright runner, so generating a test can never interfere with a live run.",
       "Automated onboarding with a one command Bash script that builds the whole environment from scratch.",
-      "Authored 32 or more end to end tests across two new features, and refactored the existing test scripts.",
       "Added an Allure reporting stage to the GitLab CI/CD pipeline, giving the team a visual report for every pipeline run.",
     ],
   },
@@ -221,7 +224,6 @@ export const experience = [
    the same reason. */
 export const education = {
   degree: "B.E. in Computer Engineering",
-  grade: "SGPA 9.1 / 10.0",
   location: "Pune, India",
   period: "Aug 2023 to 2027, expected",
   /* The start, machine readable, so the about readout can count the time
@@ -326,7 +328,7 @@ export const faq = [
   },
   {
     q: "When do you graduate?",
-    a: "2027. I am in the B.E. Computer Engineering programme in Pune, currently at 9.1 SGPA out of 10.",
+    a: "In 2027. I am partway through a B.E. in Computer Engineering in Pune, and interning alongside it.",
   },
   {
     q: "Which languages do you actually write day to day?",
@@ -346,7 +348,7 @@ export const faq = [
   },
   {
     q: "Do you have team or leadership experience?",
-    a: "I have been DSA Head at Call of Code since March 2025. The role is mostly teaching: walking peers through advanced algorithms, complexity analysis and optimisation, organising hackathons, and running monthly contests. I also work on the platform the club itself runs on, which is the seventh project here.",
+    a: "I have been DSA Head at Call of Code, my college coding club, since March 2025. The role is mostly teaching: walking peers through advanced algorithms, complexity analysis and optimisation, organising hackathons and running monthly contests. I also build the platform the club itself runs on, which is the seventh project here.",
   },
   {
     q: "How do you approach a system you have not built before?",
@@ -365,7 +367,24 @@ export const faq = [
 export const seo = {
   title: "Harish Narote · Backend and distributed systems developer",
   description:
-    "Computer Engineering student in Pune writing Go and C++, interning at PTC. A DAG workflow engine over gRPC, a Snowflake ID service, a mutex guarded game server, and CRDT collaboration. Explore it from a terminal.",
+    "Computer Engineering student in Pune writing Go and C++, interning at PTC since July 2026. A DAG workflow engine over gRPC, a Snowflake ID service, a mutex guarded game server, CRDT collaboration. The whole site is a terminal: type a command to read it.",
+  /* ---- the one origin ----
+     Every canonical tag, every og:url and every entry in dist/sitemap.xml is
+     built from this. It used to be written out twice, here and again in
+     scripts/postbuild.mjs, and the two had already drifted: the sitemap said
+     /portfolio/work while the canonical said /work. Both read this now, so
+     when the site lands somewhere real this is the only line to change.
+
+     Two things to know when that happens:
+
+       A deploy under a path, like a GitHub Pages project site at
+       /portfolio/, also needs `base: "/portfolio/"` in vite.config.js. There
+       is no base set today, so the built assets are referenced from the root
+       and would 404 one directory up. A root domain on Vercel or Netlify,
+       which is what vercel.json is set up for, needs nothing but this line.
+
+       SITE_ORIGIN overrides it at build time for preview deployments, where
+       the address is genuinely different and should not be committed. */
   url: "https://harish-naruto.github.io/portfolio/",
 };
 

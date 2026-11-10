@@ -53,7 +53,7 @@ export default function AboutView() {
     <>
       <Seo
         title="about"
-        description={`${person.name}, ${person.role} in ${person.location}. Computer Engineering, 9.1 SGPA, writing Go and C++.`}
+        description={`${person.name}, ${person.role} in ${person.location}. Computer Engineering, writing Go and C++.`}
         path="/about"
       />
       <View title="about — who I am" className="flex flex-col gap-500">
@@ -87,7 +87,6 @@ export default function AboutView() {
                 <Spec label="Shell">zsh</Spec>
                 <Spec label="Terminal">{person.host}</Spec>
                 <Spec label="CPU">{person.role}</Spec>
-                <Spec label="Memory">{education.grade}</Spec>
                 {/* Read from stats rather than written out again, so the
                     rating has one place to change when it moves. */}
                 <Spec label="Rated">
@@ -104,6 +103,19 @@ export default function AboutView() {
               </div>
             </div>
           </div>
+        </Printout>
+
+        {/* ---------- who that is, in the first person ----------
+            Everything else on this page is a readout: a specification, a
+            byte count, a process. None of them says what the person behind
+            them is like to work with, and a page headed "about" that never
+            uses the word I is a page that answered the wrong question. */}
+        <Printout numbered={false} step={90} delay={260} className="max-w-prose gap-200">
+          {person.bio.map((paragraph) => (
+            <p key={paragraph} className="m-0 body-3 text-ink-muted">
+              {paragraph}
+            </p>
+          ))}
         </Printout>
 
         {/* ---------- languages, by bytes ---------- */}

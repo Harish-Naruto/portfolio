@@ -79,10 +79,13 @@ export function buildTimeline() {
       kind: "study",
       key: "degree",
       title: education.degree,
-      role: education.grade,
+      /* The grade used to sit in both of these. It is deliberately not
+         published any more, so the row carries where and when instead,
+         which is what the rest of the timeline carries too. */
+      role: education.location,
       period: education.period,
       started: education.started,
-      summary: `${education.grade} · ${education.location}`,
+      summary: `${education.location} · ${education.period}`,
       tasks: [],
       /* A degree is not a service, it is the target the services are
          ordered after, which is the one piece of systemd vocabulary that

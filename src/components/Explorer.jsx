@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, MagnifyingGlass } from "@phosphor-icons/react";
 import ArchFlow from "./ArchFlow";
-import { Button, Chip } from "./primitives";
+import { Button, Chip, Wip } from "./primitives";
 import { useStagger } from "../hooks/useTyped";
 import { projects } from "../data/site";
 
@@ -18,8 +18,14 @@ function Preview({ project }) {
           ~/work/{project.id}-{project.slug}/README.md
         </p>
         <h2 className="m-0 heading-6 md:heading-5 text-ink">{project.name}</h2>
-        <p className="m-0 font-mono body-6 text-accent">
-          {project.year} · {project.role}
+        <p className="m-0 flex flex-wrap items-baseline gap-200 font-mono body-6 text-accent">
+          <span>
+            {project.year} · {project.role}
+          </span>
+          {/* Not the accent here. The line it sits on is already accent, so
+              an accent badge would read as more of the same sentence rather
+              than as a separate fact about the project. */}
+          {project.wip ? <Wip className="!text-ink" /> : null}
         </p>
       </div>
 
@@ -189,6 +195,17 @@ export default function Explorer() {
                   {/* min-w-0: a flex item will not shrink below its own
                       content without it, and truncate needs the shrink. */}
                   <span className="min-w-0 truncate">{entry.label}</span>
+                  {/* An asterisk, which is what a file manager puts against
+                      something unsaved and what git puts against a dirty
+                      tree. The bracket form would not fit the row and would
+                      compete with the cursor for the eye; the full words are
+                      on the page this row opens. */}
+                  {entry.project.wip ? (
+                    <span className="ml-auto shrink-0 pl-100 text-accent" title="Still being built">
+                      <span aria-hidden="true">*</span>
+                      <span className="sr-only">work in progress</span>
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

@@ -162,7 +162,7 @@ export default function BootView() {
             the entry screen rather than a footnote under a hero. */}
         <nav aria-label="Commands" className="flex max-w-[920px] flex-col gap-100">
           <h2 className="font-mono caption-4 uppercase tracking-[0.14em] text-ink-dim">
-            Type one of these, or press it
+            Type a command, or click one
           </h2>
           <ul className="grid list-none grid-cols-1 gap-50 p-0 md:grid-cols-2">
             {COMMANDS.map((command, i) => (
@@ -210,7 +210,7 @@ export default function BootView() {
             log is the one edit that has to be mirrored here. */}
         <Printout start={6} step={60} delay={2200}>
           <Blank />
-          <Line tone="dim">Tab completes. Up and down walk your history.</Line>
+          <Line tone="dim">Tab completes a command. Up and down walk your history.</Line>
         </Printout>
       </View>
     </>

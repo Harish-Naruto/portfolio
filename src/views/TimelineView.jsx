@@ -187,7 +187,7 @@ export default function TimelineView() {
     <>
       <Seo
         title="timeline"
-        description="B.E. Computer Engineering in Pune, August 2023 to 2027, 9.1 SGPA. Test automation intern at PTC since July 2026, and DSA Head at Call of Code since March 2025."
+        description="B.E. Computer Engineering in Pune, August 2023 to 2027. Test automation intern at PTC since July 2026, and DSA Head at Call of Code since March 2025."
         path="/timeline"
       />
 

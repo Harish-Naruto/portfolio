@@ -34,6 +34,12 @@ export const projects = [
     tagline: "DAG orchestration over bidirectional gRPC streams",
     year: "2026",
     role: "Solo build",
+    /* Still being built. Every other project here is finished, and a reader
+       deciding what to open is owed the difference: the architecture below
+       describes what the thing is, not a tour of something already running.
+       Any project can carry this; the views read the flag rather than the
+       slug, so marking the next one is a line of data. */
+    wip: true,
     summary:
       "A workflow orchestrator that runs dependency ordered tasks across a cluster of workers. Pipelines are declared as a DAG in YAML, validated for cycles, then dispatched over long lived gRPC streams to workers that hold no state of their own.",
     stack: ["Go", "gRPC", "Protocol Buffers", "YAML", "Makefile"],

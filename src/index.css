@@ -260,14 +260,59 @@
 
   ::selection { background: var(--color-accent); color: var(--color-canvas); }
 
-  ::-webkit-scrollbar { width: 12px; height: 12px; }
-  ::-webkit-scrollbar-track { background: var(--color-canvas); }
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-surface-3);
-    border-radius: 9999px;
-    border: 3px solid var(--color-canvas);
+  /* ===========================================================================
+     THE SCROLLBARS
+
+     These were written as ::-webkit-scrollbar rules, and on the two elements
+     that actually scroll they did nothing at all. Chrome 121 shipped the
+     standard `scrollbar-width` and `scrollbar-color` properties, and the rule
+     is that setting either one makes the browser ignore every ::-webkit
+     pseudo-element on that element. `.term-scroll` set `scrollbar-width:
+     thin`, so the styled 12px thumb below it was dead code and the output
+     pane had been rendering the browser's default bar.
+
+     So the standard properties are the real ones now, and the webkit block is
+     kept only for the engines that have no standard properties to use. The
+     @supports query tests `scrollbar-color` rather than `scrollbar-width`,
+     because Safari shipped the first without the second: testing the wrong
+     one would leave Safari with a thin bar in a colour nobody chose.
+
+     What the bar looks like, and why:
+
+       the track is transparent, not canvas. A canvas coloured track punched
+       an opaque strip straight through the glass pane it sits in, which was
+       the one place on the page the blur visibly stopped.
+
+       the thumb is the quietest line colour at rest, and the accent while
+       the pointer is in the pane. The status strip already prints the read
+       position in the accent, so hovering lights the two scroll affordances
+       together rather than inventing a third colour for this one.
+     =========================================================================== */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-line-strong); }
+
+  /* `scrollbar-color` is not a pseudo element, so it cannot carry its own
+     hover state. It can be re-declared on a hovered ancestor, though, which
+     gets the same result: point at the pane and its bar takes the accent. */
+  .term-scroll:hover {
+    scrollbar-color: var(--color-accent-dim) transparent;
+  }
+
+  @supports not (scrollbar-color: red transparent) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-line-strong);
+      /* Barely rounded rather than a pill. A terminal's scrollbar is a
+         block in a channel, and at 10px wide a full pill reads as a
+         lozenge floating in the margin. */
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-accent-dim); }
+    ::-webkit-scrollbar-corner { background: transparent; }
+  }
 }
 
 /* ===========================================================================
@@ -356,7 +401,23 @@
      The box scrolls sideways instead, which keeps the page itself clear of
      horizontal overflow at 390px. */
   .term-scroll {
-    scrollbar-width: thin;
+    /* `scrollbar-gutter: stable` is the reason this class still exists. The
+       width is set globally now; what is particular to a terminal pane is
+       that its contents change completely on every command, and some results
+       are long enough to scroll while others are not.
+
+       Without a reserved gutter the bar appears and disappears between
+       commands and the whole column of output shifts ten pixels sideways as
+       it does. The gutter is held open whether or not there is anything to
+       scroll, so running a command changes the text and nothing else. */
+    scrollbar-gutter: stable;
+
+    /* Scrolling past the end of a result stops there. Without this the
+       gesture chains to whatever is behind the pane, which on a phone is
+       the browser's own pull to refresh: flicking up through a long case
+       study and overshooting the bottom would bounce the page or reload it.
+       A terminal pane that has run out of output has run out of output. */
+    overscroll-behavior: contain;
   }
 
   /* A swipeable rail of chips, not a scrolling document. The bar across the

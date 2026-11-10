@@ -4,7 +4,7 @@ import Seo from "../components/Seo";
 import ArchFlow from "../components/ArchFlow";
 import NotFoundView from "./NotFoundView";
 import { Printout, Line, View } from "../components/Printout";
-import { Button, Chip, Rule } from "../components/primitives";
+import { Button, Chip, Rule, Wip } from "../components/primitives";
 import { projects, person, seo } from "../data/site";
 
 export default function ProjectView() {
@@ -43,7 +43,13 @@ export default function ProjectView() {
             {`~/work/${project.id}-${project.slug}/README.md`}
           </Line>
           <h1 className="heading-4 md:heading-2 max-w-hero text-ink">{project.name}</h1>
-          <p className="m-0 max-w-hero body-3 text-ink-muted">{project.tagline}</p>
+          {/* Beside the tagline rather than beside the title, so the heading
+              stays the heading and a reader meets the state while they are
+              still reading what the thing is. */}
+          <p className="m-0 flex max-w-hero flex-wrap items-baseline gap-200 body-3 text-ink-muted">
+            {project.tagline}
+            {project.wip ? <Wip /> : null}
+          </p>
           <div className="flex flex-wrap gap-50 pt-100">
             {project.stack.map((item) => (
               <Chip key={item}>{item}</Chip>
@@ -144,6 +150,14 @@ export default function ProjectView() {
                 <dt className="text-ink-dim">Role</dt>
                 <dd className="m-0 text-ink">{project.role}</dd>
               </div>
+              {/* Spelled out here. The bracket in the masthead is the glance;
+                  this is the row someone scanning the facts will read. */}
+              {project.wip ? (
+                <div className="flex justify-between gap-200 font-mono body-6">
+                  <dt className="text-ink-dim">Status</dt>
+                  <dd className="m-0 text-accent">in progress</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-200 font-mono body-6">
                 <dt className="text-ink-dim">Index</dt>
                 <dd className="m-0 text-ink">

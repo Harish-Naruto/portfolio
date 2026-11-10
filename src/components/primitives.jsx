@@ -94,6 +94,34 @@ export function Chip({ children, className = "" }) {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   WIP
+
+   The marker on a project that is not finished. Written in the bracket form
+   the timeline already uses for [  OK  ], because this site has one way of
+   printing a state and inventing a second one for this would be a pill on a
+   page of program output.
+
+   The accent rather than good or danger: unfinished is not a failure and it
+   is not a pass, it is the thing currently being worked on, and the accent is
+   already what this interface uses for the thing in hand.
+
+   The bracket is hidden from assistive technology and the word behind it is
+   spelled out, so a screen reader hears "work in progress" rather than
+   "left bracket W I P right bracket".
+   --------------------------------------------------------------------------- */
+export function Wip({ className = "" }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-pre font-mono caption-4 text-accent ${className}`}
+      title="Still being built"
+    >
+      <span aria-hidden="true">[ WIP ]</span>
+      <span className="sr-only">work in progress</span>
+    </span>
+  );
+}
+
 export function Rule({ className = "" }) {
   return <div className={`h-px w-full bg-line ${className}`} aria-hidden="true" />;
 }

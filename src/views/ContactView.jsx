@@ -66,8 +66,8 @@ export default function ContactView() {
               stop being true when the first half is unset. */}
           <Line tone="dim">
             {isUnset(person.openTo) ? "" : `Open to ${person.openTo}. `}
-            Email is the fastest way to reach me, and I read everything that
-            arrives with a real question in it.
+            Email is the fastest way to reach me, and anything that arrives
+            with a real question in it gets a real answer.
           </Line>
         </Printout>
 
