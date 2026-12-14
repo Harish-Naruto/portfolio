@@ -49,6 +49,7 @@ jobs:
         env:
           VITE_BASE: ${{ steps.addr.outputs.base }}
           SITE_ORIGIN: ${{ steps.addr.outputs.origin }}
+          VITE_ANALYTICS_URL: ${{ vars.ANALYTICS_URL }}
         run: npm run build
 
       - name: Check the SPA fallback exists

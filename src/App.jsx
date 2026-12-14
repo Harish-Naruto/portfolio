@@ -1,4 +1,6 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
+import Analytics from "./components/Analytics";
 import Shell from "./components/Shell";
 import BootView from "./views/BootView";
 import HelpView from "./views/HelpView";
@@ -14,9 +16,16 @@ import ResumeView from "./views/ResumeView";
 import NotFoundView from "./views/NotFoundView";
 import LegalView from "./views/LegalView";
 
+/* Only I ever open this one, so it is not worth shipping in the bundle every
+   visitor downloads. */
+const AdminView = lazy(() => import("./views/AdminView"));
+
 export default function App() {
   return (
     <>
+      {/* Reports a page view on every route change. Renders nothing. */}
+      <Analytics />
+
       {/* B10 skip to content, the first thing a keyboard user reaches. */}
       <a
         href="#main"
@@ -45,6 +54,23 @@ export default function App() {
           <Route path="/terms" element={<LegalView kind="terms" />} />
           <Route path="*" element={<NotFoundView />} />
         </Route>
+
+        {/* Private, and outside the terminal chrome: the dashboard wants the
+            whole width. Not linked from anywhere and marked noindex. */}
+        <Route
+          path="/admin"
+          element={
+            <div className="mx-auto w-full max-w-[1600px]">
+              <Suspense
+                fallback={
+                  <p className="px-200 py-400 font-mono body-6 text-ink-dim">Loading…</p>
+                }
+              >
+                <AdminView />
+              </Suspense>
+            </div>
+          }
+        />
       </Routes>
     </>
   );
