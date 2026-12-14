@@ -6,6 +6,7 @@ import NotFoundView from "./NotFoundView";
 import { Printout, Line, View } from "../components/Printout";
 import { Button, Chip, Rule, Wip } from "../components/primitives";
 import { projects, person, seo } from "../data/site";
+import { asset } from "../lib/asset";
 
 export default function ProjectView() {
   const { slug } = useParams();
@@ -58,7 +59,7 @@ export default function ProjectView() {
         {project.shot ? (
           <figure className="printed m-0 flex flex-col gap-75" data-printed="true">
             <img
-              src={project.shot}
+              src={asset(project.shot)}
               alt={project.shotAlt}
               width="1280"
               height="720"

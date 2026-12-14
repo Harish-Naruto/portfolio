@@ -4,6 +4,7 @@ import ArchFlow from "./ArchFlow";
 import { Button, Chip, Wip } from "./primitives";
 import { useStagger } from "../hooks/useTyped";
 import { projects } from "../data/site";
+import { asset } from "../lib/asset";
 
 function Preview({ project }) {
   const lit = useStagger(5, { step: 70, delay: 40 });
@@ -26,7 +27,7 @@ function Preview({ project }) {
       <div className="printed" data-printed={lit > 1}>
         {project.shot ? (
           <img
-            src={project.shot}
+            src={asset(project.shot)}
             alt={project.shotAlt}
             width="1280"
             height="720"
