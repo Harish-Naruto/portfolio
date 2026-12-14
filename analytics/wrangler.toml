@@ -1,0 +1,42 @@
+name = "portfolio-analytics"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Served from workers.dev until you point a custom domain at it.
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Only this origin may POST /collect or call /api/*. An origin has no path, so
+# the GitHub Pages project site https://harish-naruto.github.io/portfolio/ is
+# https://harish-naruto.github.io.
+# For `npm run dev` locally, put ALLOW_LOCALHOST=1 in analytics/.dev.vars.
+[vars]
+ALLOWED_ORIGINS = "https://harish-naruto.github.io"
+RETENTION_DAYS = "180"
+
+# Daily purge of data older than RETENTION_DAYS.
+[triggers]
+crons = ["0 3 * * *"]
+
+# D1. Fill database_id in after `wrangler d1 create portfolio-analytics`.
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-analytics"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+# Rate limits, per client IP.
+[[ratelimits]]
+name = "COLLECT_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }
+
+# Two secrets, set with `wrangler secret put <NAME>` rather than written here:
+#   ADMIN_TOKEN  the bearer token the dashboard logs in with
+#   IP_SALT      salt mixed into every IP hash; /collect refuses to run without it

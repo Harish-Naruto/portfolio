@@ -3,7 +3,7 @@
 A single page portfolio plus three project deep dives, built to the rules in
 [`skills/SKILL.md`](skills/SKILL.md).
 
-Vite + React + Tailwind v4. No backend, no cookies, no analytics.
+Vite + React + Tailwind v4. No backend, no cookies.
 
 ---
 
@@ -348,4 +348,4 @@ Skip to content link, visible focus rings, semantic landmarks, alt text and an
 ordered text description behind every diagram, `aria-current` on the live nav
 item, inline form validation with specific error messages, a branded 404,
 privacy and terms pages, favicon, and full social tags. No cookie banner,
-because the site sets no cookies and runs no analytics.
+because the site sets no cookies.
