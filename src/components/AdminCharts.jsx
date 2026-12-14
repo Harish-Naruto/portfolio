@@ -42,27 +42,31 @@ export function duration(ms) {
 export function Stat({ label, value, hint, tone = "ink" }) {
   const tones = { ink: "text-ink", accent: "text-accent", dim: "text-ink-dim" };
   return (
-    <div className="rounded-lg border border-line bg-surface px-150 py-125">
-      <div className="font-mono caption-5 uppercase tracking-wide text-ink-dim">{label}</div>
-      <div className={`mt-50 font-mono text-[1.6rem] leading-none ${tones[tone]}`}>{value}</div>
-      {hint ? <div className="mt-50 font-mono caption-5 text-ink-dim">{hint}</div> : null}
+    <div className="flex min-w-0 flex-col rounded-lg border border-line bg-surface px-200 py-200">
+      <div className="truncate font-mono caption-5 uppercase tracking-wide text-ink-dim">{label}</div>
+      <div className={`mt-75 font-mono text-[1.75rem] leading-none tabular-nums ${tones[tone]}`}>
+        {value}
+      </div>
+      <div className="mt-75 min-h-[16px] font-mono caption-5 text-ink-dim">
+        {hint || "\u00a0"}
+      </div>
     </div>
   );
 }
 
 export function Panel({ title, subtitle, right, children, className = "" }) {
   return (
-    <section className={`rounded-lg border border-line bg-surface ${className}`}>
-      <header className="flex items-baseline justify-between gap-100 border-b border-line-soft px-150 py-100">
+    <section className={`min-w-0 rounded-lg border border-line bg-surface ${className}`}>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-100 gap-y-50 border-b border-line-soft px-200 py-100">
         <div className="min-w-0">
-          <h2 className="font-mono caption-4 uppercase tracking-wide text-ink">{title}</h2>
+          <h2 className="m-0 font-mono caption-4 uppercase tracking-wide text-ink">{title}</h2>
           {subtitle ? (
-            <p className="m-0 font-mono caption-5 text-ink-dim">{subtitle}</p>
+            <p className="m-0 mt-25 font-mono caption-5 text-ink-dim">{subtitle}</p>
           ) : null}
         </div>
-        {right ? <div className="shrink-0 font-mono caption-5 text-ink-dim">{right}</div> : null}
+        {right ? <div className="font-mono caption-5 text-ink-dim">{right}</div> : null}
       </header>
-      <div className="px-150 py-125">{children}</div>
+      <div className="px-200 py-200">{children}</div>
     </section>
   );
 }
@@ -99,7 +103,7 @@ export function TrafficChart({ data = [], label = "day" }) {
       </div>
 
       <div
-        className="relative mt-100 flex h-[140px] items-end gap-[2px]"
+        className="relative mt-300 flex h-[180px] items-end gap-[2px]"
         role="img"
         aria-labelledby={titleId}
         onMouseLeave={() => setHover(null)}
@@ -143,10 +147,14 @@ export function TrafficChart({ data = [], label = "day" }) {
 
         {hover != null ? (
           <div
-            className="pointer-events-none absolute -top-[6px] z-10 -translate-y-full rounded-md border border-line-strong bg-surface-2 px-100 py-75 font-mono caption-5 whitespace-nowrap text-ink shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 rounded-md border border-line-strong bg-surface-2 px-100 py-75 font-mono caption-5 whitespace-nowrap text-ink shadow-lg"
             style={{
               left: `${((hover + 0.5) / data.length) * 100}%`,
-              transform: "translate(-50%, -100%)",
+              /* Flip to the other side of the bar near the edges so the tip
+                 never leaves the panel. */
+              transform: `translate(${
+                hover > data.length * 0.7 ? "calc(-100% - 8px)" : "8px"
+              }, 0)`,
             }}
           >
             <div className="text-ink-dim">{tick(data[hover].t)}</div>

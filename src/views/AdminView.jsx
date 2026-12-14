@@ -79,7 +79,7 @@ function Gate({ onToken, error }) {
           <div className="mt-100 flex gap-100">
             <button
               type="submit"
-              className="inline-flex items-center rounded-lg bg-accent px-150 py-75 button-sm text-canvas transition hover:bg-ink"
+              className="inline-flex items-center rounded-lg bg-accent px-200 py-75 button-sm text-canvas transition hover:bg-ink"
             >
               Open
             </button>
@@ -90,7 +90,7 @@ function Gate({ onToken, error }) {
         </form>
 
         {!ENDPOINT ? (
-          <p className="mt-300 rounded-lg border border-line bg-surface px-150 py-125 font-mono caption-5 text-ink-dim">
+          <p className="mt-300 rounded-lg border border-line bg-surface px-200 py-100 font-mono caption-5 text-ink-dim">
             VITE_ANALYTICS_URL is not set, so there is nothing to talk to. Point it
             at the deployed worker and rebuild.
           </p>
@@ -108,7 +108,7 @@ function Overview({ data }) {
 
   return (
     <div className="flex flex-col gap-200">
-      <div className="grid grid-cols-2 gap-100 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-100 sm:grid-cols-3 xl:grid-cols-6">
         <Stat label="views" value={n(t.views)} tone="accent" />
         <Stat label="visitors" value={n(t.visitors)} hint="distinct fingerprints" />
         <Stat label="sessions" value={n(t.sessions)} />
@@ -121,26 +121,26 @@ function Overview({ data }) {
         <TrafficChart data={data.traffic} label={data.label} />
       </Panel>
 
-      <div className="grid gap-200 lg:grid-cols-2">
+      <div className="grid gap-200 lg:grid-cols-2 xl:grid-cols-3">
         <Panel title="Pages" subtitle="most opened">
           <Ranked rows={data.pages} empty="No page views yet." />
         </Panel>
         <Panel title="Referrers" subtitle="where they came from">
           <Ranked rows={data.referrers} empty="All direct so far." />
         </Panel>
-        <Panel title="Countries">
+        <Panel title="Countries" subtitle="by request origin">
           <Ranked rows={data.countries} empty="No geography resolved." />
         </Panel>
-        <Panel title="Browsers">
+        <Panel title="Browsers" subtitle="engine family">
           <Ranked rows={data.browsers} />
         </Panel>
-        <Panel title="Operating systems">
+        <Panel title="Operating systems" subtitle="reported platform">
           <Ranked rows={data.systems} />
         </Panel>
-        <Panel title="Devices">
+        <Panel title="Devices" subtitle="form factor">
           <Ranked rows={data.devices} />
         </Panel>
-        <Panel title="Graphics" subtitle="unmasked WebGL renderer">
+        <Panel title="Graphics" subtitle="unmasked WebGL renderer" className="xl:col-span-2">
           <Ranked rows={data.gpus} empty="No GPU reported." />
         </Panel>
         <Panel title="Screens" subtitle="width x height x depth @ dpr">
@@ -159,7 +159,7 @@ function VisitorDetail({ detail, onClose }) {
   const s = v.signals || {};
 
   return (
-    <div className="mt-100 rounded-lg border border-accent bg-surface-2 p-150">
+    <div className="mt-200 rounded-lg border border-accent bg-surface-2 p-200">
       <div className="flex items-start justify-between gap-100">
         <div>
           <div className="font-mono caption-4 text-accent">{v.id}</div>
@@ -176,7 +176,7 @@ function VisitorDetail({ detail, onClose }) {
         </button>
       </div>
 
-      <div className="mt-150 grid gap-200 lg:grid-cols-2">
+      <div className="mt-200 grid gap-300 lg:grid-cols-2">
         <div>
           <h3 className="m-0 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
             Machine
@@ -191,7 +191,7 @@ function VisitorDetail({ detail, onClose }) {
           <Fact label="gpu vendor">{v.gpu_vendor}</Fact>
           <Fact label="touch">{v.touch ? "yes" : "no"}</Fact>
 
-          <h3 className="m-0 mt-150 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
+          <h3 className="m-0 mt-200 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
             Hashes
           </h3>
           <Fact label="canvas">{v.canvas_hash}</Fact>
@@ -218,7 +218,7 @@ function VisitorDetail({ detail, onClose }) {
           <Fact label="automation">{s.automation}</Fact>
           <Fact label="user agent">{v.ua}</Fact>
 
-          <h3 className="m-0 mt-150 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
+          <h3 className="m-0 mt-200 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
             Fonts ({v.font_count || 0})
           </h3>
           <p className="m-0 max-h-[120px] overflow-y-auto font-mono caption-5 text-ink-dim">
@@ -228,7 +228,7 @@ function VisitorDetail({ detail, onClose }) {
       </div>
 
       {detail.neighbours?.length ? (
-        <div className="mt-150">
+        <div className="mt-200 border-t border-line pt-200">
           <h3 className="m-0 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
             Same network ({detail.neighbours.length})
           </h3>
@@ -244,7 +244,7 @@ function VisitorDetail({ detail, onClose }) {
         </div>
       ) : null}
 
-      <div className="mt-150">
+      <div className="mt-200 border-t border-line pt-200">
         <h3 className="m-0 mb-75 font-mono caption-5 uppercase tracking-wide text-ink">
           Recent pages
         </h3>
@@ -308,15 +308,19 @@ function Visitors({ api }) {
       title="Visitors"
       subtitle={`${n(list.total)} distinct fingerprints · click one to open it`}
       right={
-        <div className="flex gap-150">
+        <div className="flex flex-wrap gap-75">
           <button
             type="button"
             onClick={() => setSort(sort === "recent" ? "visits" : "recent")}
-            className="hover:text-ink"
+            className="rounded-md border border-line px-75 py-25 transition hover:border-line-strong hover:text-ink"
           >
             sort: {sort}
           </button>
-          <button type="button" onClick={() => setBots(!bots)} className="hover:text-ink">
+          <button
+            type="button"
+            onClick={() => setBots(!bots)}
+            className="rounded-md border border-line px-75 py-25 transition hover:border-line-strong hover:text-ink"
+          >
             bots: {bots ? "shown" : "hidden"}
           </button>
         </div>
@@ -430,7 +434,7 @@ function Live({ api }) {
             >
               <span className="w-[52px] shrink-0 text-ink-dim">{ago(e.ts)}</span>
               <span className="text-accent">{e.visitor_id.slice(0, 8)}</span>
-              <span className="min-w-0 flex-1 truncate text-ink">{e.path}</span>
+              <span className="min-w-0 basis-full truncate text-ink sm:flex-1 sm:basis-0">{e.path}</span>
               <span className="text-ink-muted">
                 {[e.city, e.country].filter(Boolean).join(", ") || "—"}
               </span>
@@ -516,37 +520,40 @@ export default function AdminView() {
         noindex
       />
       <View title="analytics">
-        <header className="flex flex-wrap items-center justify-between gap-150">
-          <div>
-            <h1 className="m-0 font-mono body-5 text-accent">ANALYTICS</h1>
-            <p className="m-0 font-mono caption-5 text-ink-dim">
-              {data ? `updated ${when(data.generated)}` : "loading…"}
-            </p>
-          </div>
+        <div className="sticky top-0 z-20 -mx-200 -mt-200 border-b border-line bg-canvas/90 px-200 py-100 backdrop-blur md:-mx-300 md:-mt-400 md:px-300">
+          <header className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100">
+            <div>
+              <h1 className="m-0 font-mono body-5 text-accent">ANALYTICS</h1>
+              <p className="m-0 font-mono caption-5 text-ink-dim">
+                {data ? `updated ${when(data.generated)}` : "loading…"}
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-150 font-mono caption-5">
-            <nav className="flex gap-100" aria-label="sections">
-              {TABS.map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTab(key)}
-                  className={
-                    "rounded-md px-100 py-50 transition " +
-                    (tab === key
-                      ? "bg-accent text-canvas"
-                      : "border border-line text-ink-muted hover:border-line-strong hover:text-ink")
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-            <button type="button" onClick={signOut} className="text-ink-dim hover:text-ink">
-              sign out
-            </button>
-          </div>
-        </header>
+            <div className="flex flex-wrap items-center gap-x-200 gap-y-75 font-mono caption-5">
+              <nav className="flex gap-75" aria-label="sections">
+                {TABS.map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTab(key)}
+                    aria-pressed={tab === key}
+                    className={
+                      "rounded-md px-100 py-50 transition " +
+                      (tab === key
+                        ? "bg-accent text-canvas"
+                        : "border border-line text-ink-muted hover:border-line-strong hover:text-ink")
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <button type="button" onClick={signOut} className="text-ink-dim hover:text-ink">
+                sign out
+              </button>
+            </div>
+          </header>
+        </div>
 
         {tab === "overview" ? (
           <div className="mt-200 flex flex-wrap gap-75 font-mono caption-5">
@@ -555,6 +562,7 @@ export default function AdminView() {
                 key={key}
                 type="button"
                 onClick={() => setRange(key)}
+                aria-pressed={range === key}
                 className={
                   "rounded-md px-100 py-50 transition " +
                   (range === key
@@ -570,7 +578,7 @@ export default function AdminView() {
 
         <div className="mt-200">
           {error ? (
-            <p className="rounded-lg border border-danger bg-surface px-150 py-125 font-mono caption-4 text-danger">
+            <p className="rounded-lg border border-danger bg-surface px-200 py-100 font-mono caption-4 text-danger">
               {error}
             </p>
           ) : tab === "overview" ? (
